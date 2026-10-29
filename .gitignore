@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# uv / virtualenv
+.venv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Data (13 GB, keep out of git)
+data/
+
+# IDEs
+.idea/
+.vscode/
+
+# macOS
+.DS_Store

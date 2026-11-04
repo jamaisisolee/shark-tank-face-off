@@ -20,3 +20,5 @@ data/
 
 # macOS
 .DS_Store
+
+PIPELINE_WALKTHROUGH.md

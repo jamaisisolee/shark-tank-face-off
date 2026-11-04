@@ -4,8 +4,10 @@ Working plan for the data pipeline and experiments in
 [`Pitch_Affect_Funding_Revised_Proposal.md`](Pitch_Affect_Funding_Revised_Proposal.md).
 Read the proposal first; this file records **what has been done, decisions made since, and
 what to do next**. Update the status section at the end of every session.
+For a plain-language explanation of every step and script, see
+[`PIPELINE_WALKTHROUGH.md`](PIPELINE_WALKTHROUGH.md) (local only — git-ignored).
 
-_Last updated: 3 November 2026 (branch `jan-data-prep`)_
+_Last updated: 4 November 2026 (branch `jan-data-prep`)_
 
 ---
 
@@ -14,26 +16,45 @@ _Last updated: 3 November 2026 (branch `jan-data-prep`)_
 | Step | Status |
 |---|---|
 | 0. Contact sheets for locating pitches | ✅ Done (`scripts/contact_sheets.py`) |
-| 1. Pitch boundary annotation + validation | ✅ Done — 56 pitches in `annotations/pitches.csv` |
+| 1. Pitch boundary annotation + validation | ✅ Done — 56 pitches in `annotations/pitches.csv` (`n_founders` corrected 4 Nov) |
 | 2. Frame extraction + shot detection | ✅ Done — 29,914 frames, 13,935 shots (`scripts/extract_frames.py`); **user check of boundary sheet pending** |
 | 3. Face detection + embeddings | ✅ Done — 46,051 faces in 95% of frames; 36,591 (79%) good quality (`scripts/detect_faces.py`) |
-| 4. Shark gallery + founder identification (Gate A) | 🔄 4.1 ✅ · 4.2 ✅ · 4.3 ✅ review sheets (`scripts/founder_review.py`) · **4.4 user review of `annotations/founders.csv`** |
-| 5. Sample crops + person-disjoint splits | ⏳ |
+| 4. Shark gallery + founder identification (Gate A) | 🔄 4.1 ✅ · 4.2 ✅ · 4.3 ✅ · **4.4 user review in progress** (merge hints + `n_founders` confirmed; per-pitch `checked` pending) · 4.5–4.6 ⏳ |
+| 5. Crop format, sampling, splits, labelling guide | ⏳ |
 | 6. Expression labelling (Gate B) | ⏳ manual |
-| 7. CV experiments — RQ1 | ⏳ |
+| 7. CV experiments — RQ1 | ⏳ (environment check should start now — see §3 Step 7) |
 | 8. Funding analysis — RQ2 | ⏳ |
 
-**Uncommitted work:** `annotations/`, `scripts/`, `pyproject.toml`, `uv.lock`,
-this file. Nothing has been committed yet — commit only when the user asks.
+### Git state
+- Committed on `jan-data-prep`: `2765e0c` (revised proposal) and `98c43a2` (scripts,
+  annotations, plan, lockfile). **Not pushed** — the branch has no upstream; first push needs
+  `git push -u origin jan-data-prep`. User `beep-sketch` has push access; no size/protection issues.
+- `annotations/founders.csv` was committed **before** the 4.4 review — commit again afterwards.
+- `PIPELINE_WALKTHROUGH.md` is git-ignored (stays local).
+- Commit/push only when the user asks.
+
+### Open decisions (need the user / team)
+| # | Decision | Recommendation | Deadline |
+|---|---|---|---|
+| D1 | Primary RQ2 predictor window | **presentation + qa** primary, presentation-only as robustness (see §2 Analysis windows) | Before any funding result is computed |
+| D2 | Dataset B (200–500 pitches) | Either source more episodes + run the 10-pitch timing test, or formally scope RQ2 to the 56-pitch exploratory analysis and say so in the report | After Gate A (Step 4.6) |
+| D3 | Second annotator for double-labelling (~200 crops) | Name a teammate now | Before Step 6 |
+| D4 | Expression classes | Decide after labelling Round 1 counts (§3 Step 6) | After Round 1 |
+| D5 | Ethics / data-protection sign-off; licences (InsightFace non-commercial; EmoNet TBC) | Check university requirements | Before report |
 
 ### Open housekeeping items
 - [ ] **CATEapp (S04E02, #166):** confirm `presentation_end` (`00:32:40`) is the first Shark
       line rather than a deliberately extended point. Fix the timestamp if not.
-- [ ] Decide whether to keep `annotations/pitches_annotated.csv` (original Excel export) and
-      `annotations/pitches.xlsx` (stale *empty* template) or delete them before committing.
+- [ ] User scan of `data/qc/window_boundaries.jpg` (`pitch_start` frames show the founder in the Tank).
+- [ ] `annotations/pitches_annotated.csv` (original Excel export) and `annotations/pitches.xlsx`
+      (stale *empty* template) are now committed — delete them if not wanted on GitHub.
 - [ ] `data/contact_sheets/` still contains sheets for S09E01/S09E02 (videos removed) and none
       for S09E04. Regenerate with `uv run scripts/contact_sheets.py S09E04` if needed; sheets can
       be deleted once annotation is final.
+- [ ] Add SciPy as an explicit dependency (`uv add scipy`) — `cluster_faces.py` imports it but it
+      is only installed via InsightFace.
+- [ ] Stale comment in `extract_frames.py::extract_frames()` still mentions `fps=1` trailing
+      frames (code is correct).
 - [ ] Optional sanity check in VLC: iSlide (53 s presentation), IceShaker (203 s),
       WeddingWagon (191 s).
 
@@ -47,10 +68,29 @@ this file. Nothing has been committed yet — commit only when the user asks.
   (29.97/59.94) → **always use timestamps, never frame indices.** Never modify, rename,
   re-encode or upload them.
 - **Metadata:** `data/external/shark_tank_us.csv` (community Shark Tank US dataset; copy of
-  the user's download). Join key: `Pitch Number` ↔ `dataset_pitch_number`.
+  the user's download). Join key: `Pitch Number` ↔ `dataset_pitch_number`. Per-pitch
+  `<Shark> Present` columns are used for Shark identification; `Guest Name` is only filled on
+  pitches the guest invested in.
 - **Pitch annotations:** `annotations/pitches.csv` — 56 rows, 4 per episode,
-  ~87 founders (29 solo, 23 pairs, 4 trios). Outcomes: 29 `deal`, 5 `offer_declined`,
-  22 `no_offer`; all agree with the dataset's `Got Deal`.
+  **90 founders** (29 solo, 22 pairs, 4 trios, 1 team of 5 — IceShaker). Outcomes: 29 `deal`,
+  5 `offer_declined`, 22 `no_offer`; all agree with the dataset's `Got Deal`.
+
+### Derived data (all git-ignored)
+| File | Rows / content | Made by |
+|---|---|---|
+| `data/frames/frames.parquet` | 29,914 frames: window, shot_id, path | `extract_frames.py` |
+| `data/faces/faces.parquet` + `embeddings.npy` | 46,051 faces: box, landmarks, quality flags; 512-d ArcFace | `detect_faces.py` |
+| `data/faces/clusters.parquet` | face → pitch_cluster, global_cluster | `cluster_faces.py` |
+| `data/faces/shark_gallery.npz` | one reference embedding per Shark/guest | `shark_gallery.py` |
+| `data/faces/identity.parquet` | face → shark_label, shark_sim, shark_status | `shark_gallery.py` |
+
+### Manual annotation files (committed)
+| File | Content | Status |
+|---|---|---|
+| `annotations/pitches.csv` | 4 timestamps, `n_founders`, outcome per pitch | ✅ |
+| `annotations/shark_clusters.csv` | label per Shark candidate cluster | ✅ |
+| `annotations/founders.csv` | role / founder number per person cluster | 🔄 review in progress |
+| `annotations/expression_labels.csv` | expression label per crop | ⏳ Step 6 |
 
 ### `pitches.csv` columns
 | Column | Meaning |
@@ -58,7 +98,7 @@ this file. Nothing has been committed yet — commit only when the user asks.
 | `episode_id` | `SxxEyy`, matches the video file name |
 | `dataset_pitch_number` | Unique pitch ID, join key to metadata |
 | `company` | Dataset `Startup Name` |
-| `n_founders` | People pitching in the Tank (manually verified; dataset's `Multiple Entrepreneurs` was wrong for 7 pitches) |
+| `n_founders` | People pitching in the Tank (manually verified; dataset's `Multiple Entrepreneurs` was wrong for 7 pitches; IceShaker and Acton corrected 4 Nov) |
 | `pitch_start` | Founder first appears in the Tank (backstory excluded) |
 | `presentation_end` | First Shark line spoken to the founder |
 | `first_decision` | First concrete Shark offer or first "I'm out" |
@@ -72,146 +112,194 @@ Rows are in dataset order; on-air order = sort by `pitch_start`.
 ### Analysis windows
 | Window | Range | Used for |
 |---|---|---|
-| `presentation` | `pitch_start` → `presentation_end` | **Primary RQ2 predictor window**; CV |
-| `qa` | `presentation_end` → `first_decision` | RQ2 robustness (pre-decision window = presentation + qa); CV |
+| `presentation` | `pitch_start` → `presentation_end` | RQ2 predictor window (primary or robustness — **decision D1**); CV |
+| `qa` | `presentation_end` → `first_decision` | RQ2 (pre-decision window = presentation + qa); CV |
 | `post_decision` | `first_decision` → `pitch_end` | **CV only — never used for funding prediction** |
 
 Median lengths: presentation 108 s, Q&A 196 s, whole pitch ~9 min.
+
+**Data per founder (4 Nov, from suggested founder clusters, 86 founders):**
+
+| Window | Good faces per founder (median, min) | Distinct shots per founder (median, min) | Founders < 10 shots |
+|---|---|---|---|
+| presentation | 38, 17 | 15, 4 | 11 / 86 |
+| presentation + qa | 100, 49 | 42, 21 | 0 / 86 |
+
+Shots, not frames, are the independent views. Presentation-only is thin for ~11 founders →
+recommendation D1: presentation + qa primary. Recompute after Step 4.5.
 
 ### Engineering conventions
 - Python 3.14, dependencies via `uv add`; run scripts with `uv run scripts/<name>.py`.
 - Scripts live in `scripts/`; paths resolved relative to repo root (`ROOT = Path(__file__).resolve().parent.parent`).
 - Everything under `data/` is git-ignored (copyrighted footage and derivatives). Small manual
   annotations and code go in git.
-- Scripts must be deterministic and re-runnable per pitch/episode; never overwrite manual
-  annotations (see guard in `scripts/prefill_pitches.py`).
-- Disk: ~37 GB free as of 2 Nov 2026 — check before large outputs.
+- Scripts must be deterministic and re-runnable per pitch/episode; **never overwrite manual
+  annotations** (guards in `prefill_pitches.py`, `cluster_faces.py`, `founder_review.py`).
+- Quality and identity are **flagged, never deleted**, so thresholds can change without re-running.
+- Heavy jobs: run at low priority with capped threads (`nice -n 10 … --threads 4`) — the user
+  prefers to keep the laptop cool. All compute stays local (no Azure; footage is not uploaded).
+- Disk: ~38 GB free as of 3 Nov 2026 — check before large outputs.
 
 ---
 
-## 3. Next steps in detail
+## 3. Steps in detail
 
 ### Step 2 — Frame extraction and shot detection ✅
+**Script:** `scripts/extract_frames.py` · **Deps:** `scenedetect`, `pandas`, `pyarrow`
+
+1. Per pitch, ffmpeg keeps the **first frame at or after each whole second** from
+   `pitch_start` to `pitch_end` (full 720p JPEG, `-q:v 2`), named by episode time:
+   `data/frames/<episode_id>/<episode_id>_<pitch>_t<seconds:06d>.jpg`.
+2. Each frame gets a `window` from the timestamps.
+3. **PySceneDetect** (`AdaptiveDetector`, min shot 0.5 s) at full frame rate → `shot_id`;
+   lookup at t + 0.025 s.
+4. Manifest `data/frames/frames.parquet`:
+   `frame_id, episode_id, dataset_pitch_number, t_episode, t_pitch, window, shot_id, path`.
+
 **Result (2 Nov):** 56/56 pitches, 29,914 frames (= durations exactly), 2.3 GB; 13,935 shots,
 median shot 1.9 s per pitch (range 1.4–2.2 s; longest 15 s). Shark Tank cuts faster than the
-2–5 s assumed; spot checks confirm the cuts are real, not over-segmentation. 128 shots are
-shorter than the 1 s frame spacing and contain no frame.
-**Still to do:** user scans `data/qc/window_boundaries.jpg` (`pitch_start` frames show the founder in the Tank).
+2–5 s assumed; spot checks confirm the cuts are real. 128 shots are shorter than the 1 s frame
+spacing and contain no frame. QC: `data/qc/shot_stats.csv`, `data/qc/window_boundaries.jpg`.
 
-**Script:** `scripts/extract_frames.py` · **New deps:** `scenedetect`, `pandas`, `pyarrow`
+### Step 3 — Face detection and embeddings ✅
+**Script:** `scripts/detect_faces.py [--threads 4]` · **Deps:** `insightface`, `onnxruntime`, `opencv-python`
 
-1. For each row in `pitches.csv`, extract frames with ffmpeg at **1 fps** from `pitch_start`
-   to `pitch_end`, **full 720p** JPEG (high quality, `-q:v 2`).
-   - Output: `data/frames/<episode_id>/<episode_id>_<dataset_pitch_number>_t<seconds:06d>.jpg`
-     where `seconds` = time in the episode.
-   - Expected ~30k frames, ~3–4 GB.
-2. Assign each frame a `window` (`presentation` / `qa` / `post_decision`) from the timestamps.
-3. Shot detection with **PySceneDetect** (`AdaptiveDetector`) at full frame rate over each
-   pitch segment; assign `shot_id` (unique across dataset) to each frame by time.
-4. Write manifest `data/frames/frames.parquet`:
-   `frame_id, episode_id, dataset_pitch_number, t_episode, t_pitch, window, shot_id, path`.
-5. Run pitches in parallel (~4 workers); target 30–60 min total.
+1. **InsightFace `buffalo_l`** (SCRFD detector + ArcFace embeddings), CPU provider.
+2. Per face: `face_id, frame_id, bbox, det_score, 5 landmarks, face_height_px, blur
+   (Laplacian variance of aligned 112×112 crop), n_faces_in_frame, window, shot_id` + 512-d
+   embedding. Per-episode cache in `data/faces/_episodes/`.
+3. Quality flags (not deletion): `too_small` < **60 px**, `blurry` < **10**, `low_score` < **0.7**
+   → `good_quality`. Chosen 3 Nov from `data/qc/face_quality.jpg`: ≥ 60 px faces are readable;
+   the blur score mainly tracks darkness/background, so it is only a safety net; det_score < 0.7
+   is almost all out-of-focus/background faces. Head pose is not flagged → `face turned` tag
+   when labelling.
 
-**Checks / acceptance:**
-- Frames per pitch = pitch duration in seconds (±1).
-- Boundary contact sheet (`data/qc/window_boundaries.jpg`): first and last frame of each window
-  for every pitch → user scans that `pitch_start` frames show the founder in the Tank.
-- Shot stats per pitch (count, median length; expect cuts every ~2–5 s). Flag outliers.
-
-### Step 3 — Face detection and embeddings
-**Script:** `scripts/detect_faces.py` · **New deps:** `insightface`, `onnxruntime`, `opencv-python`
-
-1. Run **InsightFace `buffalo_l`** (SCRFD detector + ArcFace embeddings) on every frame;
-   CPU/CoreML via onnxruntime on the M4 Pro.
-2. Per face record: `face_id, frame_id, bbox, det_score, landmarks (5 pts), face_height_px,
-   blur (Laplacian variance), embedding (512-d)`.
-3. Quality flags, not deletion: `too_small`, `blurry`, `low_score`.
-   **Final thresholds (3 Nov, from `data/qc/face_quality.jpg` on S04E01):** face height ≥ **60 px**,
-   blur ≥ **10**, det_score ≥ **0.7**. Faces ≥ 60 px are readable (50–60 px soft). The Laplacian
-   blur score mainly tracks darkness/background, not focus — large faces with blur < 20 are dark
-   but sharp — so it is only a safety net. det_score < 0.7 is almost all out-of-focus/background
-   faces. Head pose (profile views) is not flagged; handle via a `face turned` tag when labelling.
-   **Result (3 Nov):** 14/14 episodes, 46,051 faces in 28,423/29,914 frames (95%); 36,591 good
-   quality (79%; per episode 71–84%) across 12,641 shots; per pitch min 330 / median 659 good
-   faces (includes Sharks). Good faces by window: presentation 6,250, Q&A 13,399, post-decision
-   16,942. Ran with `--threads 4` at `nice 10` (~2–4 min per episode on the M4 Pro).
-4. Output `data/faces/faces.parquet` (+ embeddings as `.npy` if Parquet is unwieldy).
+**Result (3 Nov):** 46,051 faces in 28,423/29,914 frames (95%); 36,591 good quality (79%;
+per episode 71–84%) across 12,641 shots; per pitch min 330 / median 659 good faces (includes
+Sharks). Good faces by window: presentation 6,250, Q&A 13,399, post-decision 16,942.
+~2–4 min per episode with `--threads 4` at `nice 10`.
 
 Licence note for report: InsightFace pretrained models are non-commercial research use only.
 
 ### Step 4 — Shark gallery and founder identification (Gate A)
-**4.1 result (3 Nov):** two-stage average-linkage clustering (per pitch, cosine distance 0.6,
-min 5 faces → 425 pitch clusters; then centroids across pitches, distance 0.5 → 139 global
-clusters). 10 clusters span ≥ 2 pitches = 20,114 faces (55% of good faces): the 6 regular
-Sharks and 3 guests (Carter, Kutcher, Rodriguez) each match the metadata's per-pitch presence
-exactly (Jaccard 1.0); Mark and Kevin tie (on every panel) and need a manual label; cluster 17
-(32 faces, back/side views) is unresolved. Guest presence is taken per episode, since
-`Guest Name` is only filled on pitches the guest invested in.
 
-**4.2 result (4 Nov):** gallery = mean of core faces (similarity ≥ 0.5 to own cluster mean;
-98–100% of each cluster) per label → `data/faces/shark_gallery.npz`. Each face is compared only
-with that pitch's panel. Thresholds: shark ≥ **0.25**, uncertain 0.15–0.25 (excluded from founder
-data), not_shark < 0.15 — chosen from a borderline sheet (Shark-cluster faces p1 = 0.51; faces
-in other clusters p99 = 0.21). Output `data/faces/identity.parquet`. All faces: 24,786 shark,
-1,547 uncertain, 19,686 not_shark, 32 ignore; good faces: 20,335 / 785 / 15,439 / 32.
-100% of labelled Shark-cluster faces come out as shark. Founder-absorption check
-(`data/qc/pitch_person_check.csv`): 55/56 pitches have ≥ n_founders non-Shark person clusters;
-**Acton (S07E01, #497)** has 1 of 2 — the second person (red shirt, helmet) appears only in wide
-shots with small faces, not absorbed into a Shark cluster. Resolve in the 4.4 review.
+**4.1 Clustering + Shark labels ✅** (`scripts/cluster_faces.py`)
+Two-stage average-linkage clustering of good faces (per pitch, cosine distance 0.6, min 5
+faces → 425 pitch clusters; then centroids across pitches, distance 0.5 → 139 global
+clusters). 10 clusters span ≥ 2 pitches = 20,114 faces (55% of good faces). Names suggested by
+Jaccard match with the metadata's per-pitch presence (guests expanded to their whole episode):
+6 regular Sharks + 3 guests (Carter, Kutcher, Rodriguez) matched exactly; Mark/Kevin tied and
+were resolved by the user; cluster 17 (back-of-head views) → `ignore`.
+Labels: `annotations/shark_clusters.csv`. Purity check (`data/qc/shark_cluster_outliers.jpg`):
+< 1% of faces far from their cluster mean; no frame has two faces in one Shark cluster.
 
-**4.3 result (4 Nov):** per-pitch clusters of good non-Shark faces → 128 person clusters over
-56 pitches (15,166 faces; 273 good non-Shark faces are unclustered and will be assigned to the
-nearest confirmed founder later). 29 pitches have exactly n_founders clusters. Suggestions:
-clusters with centroid similarity ≥ 0.5 merged as one person (≥ 0.4 shown as "maybe" only —
-a 0.41 pair was two different people, a 0.59 pair the same); persons ranked by face count, top
-n_founders → founders 1..n, rest `other`. Sheets: `data/qc/founder_review/` (one per pitch,
-air order); manual file `annotations/founders.csv` (edit `role`/`founder`, set `checked = y`).
-1. Cluster all embeddings globally; render a contact sheet of the largest clusters.
-   **User labels** which clusters are which Shark (Barbara, Mark, Lori, Robert, Daymond, Kevin,
-   plus guests).
-2. Build gallery = mean embedding(s) per Shark; flag faces with cosine similarity above threshold.
-3. Per pitch, cluster the remaining good-quality faces; expected cluster count ≈ `n_founders`.
-4. Render one review sheet per pitch (one row per cluster). **User confirms** founder clusters,
-   merges/splits, marks non-founders (helpers, backstory people, audience).
-5. Save `annotations/founders.csv` (manual, committed): `dataset_pitch_number, cluster_id,
-   founder_id, role` and add `founder_id`/`is_shark` to faces.
-6. **Gate A metric:** report the Shark/founder misassignment rate from the review and the
-   minutes of manual review per pitch. Decide whether the pipeline scales (Dataset B).
+**4.2 Shark gallery + flags ✅** (`scripts/shark_gallery.py`)
+Gallery = mean of core faces (similarity ≥ 0.5 to own cluster mean; 98–100% of each cluster).
+Every face compared only with **that pitch's panel**. `shark_status`: shark ≥ **0.25**,
+uncertain 0.15–0.25 (excluded from founder data), not_shark < 0.15, ignore. Thresholds from a
+borderline sheet (Shark-cluster faces p1 = 0.51; faces in other clusters p99 = 0.21).
+All faces: 24,786 shark / 1,547 uncertain / 19,686 not_shark / 32 ignore; good faces:
+20,335 / 785 / 15,439 / 32. 100% of labelled Shark-cluster faces → shark.
+Founder-absorption check (`data/qc/pitch_person_check.csv`): only Acton flagged — its second
+person appears only in wide shots → `n_founders` set to 1.
 
-### Step 5 — Crop sampling and splits
-1. Assign **person-disjoint** train-support / validation / test splits over `founder_id`
-   (keep co-founders of a pitch in the same split; fixed seed; balance outcomes and seasons).
-2. Sample **1,200–2,000** founder crops (aligned crops from landmarks): ≤1–2 per `shot_id`,
-   spread across founders, windows and seasons.
-3. Write the labelling guide: classes **neutral, happy/smiling, surprised, angry** +
-   `uncertain/unreadable`, with example images and rules (e.g. talking mouth ≠ surprise).
+**4.3 Founder review sheets ✅** (`scripts/founder_review.py`)
+128 person clusters (good not_shark faces) over 56 pitches; 273 good not_shark faces
+unclustered. Within a pitch, clusters with centroid similarity ≥ **0.5** are suggested as the
+same person; 0.4–0.5 shown as "maybe" only. Persons ranked by face count; top `n_founders` →
+founders 1..n, rest `other`. Sheets: `data/qc/founder_review/` (one per pitch, air order; 12
+faces evenly spaced in time, marked P/Q/D). After the 4 Nov corrections: 95 founder rows,
+33 other; 31 pitches have exactly `n_founders` rows.
+
+**4.4 User review 🔄**
+- Done (4 Nov): all "same person" merges + ValPark 307/308 confirmed; IceShaker 412/413 and
+  BagBowl 87/88 are different people; `n_founders` IceShaker 1 → 5, Acton 2 → 1.
+- To do: go through each pitch sheet, fix `role` / `founder` where wrong (roles: `founder`,
+  `other`, `shark`, `mixed`, `ignore`), set `checked = y` on every row. Pay attention to
+  iSlide (#614: 5 groups, 1 founder). **Record minutes spent** (Gate A).
+
+**4.5 Founder faces ⏳** (new script, e.g. `scripts/assign_founders.py`)
+1. Validate `founders.csv`: every row `checked`; founder numbers 1..n_founders per pitch with
+   no gaps; `mixed` rows reported.
+2. `founder_id = <pitch>_<n>` for all faces in confirmed founder clusters.
+3. Assign the 273 unclustered good not_shark faces (and optionally lower-quality faces, flagged)
+   to the nearest founder centroid **of the same pitch** if similarity ≥ threshold (pick from a
+   borderline sheet, as in 4.2).
+4. Output `data/faces/founder_faces.parquet` (face_id, founder_id, assignment source/sim).
+5. Recompute the per-founder data table (§2) with confirmed founders.
+
+**4.6 Gate A ⏳**
+Report: Shark/founder misassignment rate (rows changed in review ÷ rows), founders with no
+usable close-ups (Acton-type), review minutes per pitch. Decide D2 (Dataset B).
+
+### Step 5 — Crop format, sampling, splits, labelling guide
+1. **Crop format (decide first):** the 112×112 ArcFace crop is too tight/small for CLIP (224)
+   and EmoNet (256). Use one looser, higher-resolution crop (from bbox + landmarks, e.g. 1.3–1.5×
+   the face box, 224–256 px) for **both** annotators and models, so they see the same image.
+2. **Person-disjoint splits** over `founder_id` (~90 founders → roughly 50% support /
+   20% validation / 30% test, e.g. ~44 / 17 / 26): co-founders of a pitch in the same split;
+   fixed seed; balance outcomes and seasons.
+3. **Labelling budget — two rounds, ~1,200–1,500 crops total (~15 per founder):**
+   - Target per class (usable labels): support pool ~40, validation ~30, test ~60 from ≥ 10
+     founders → **~130–150 per class**, ~550–600 minimum for 4 classes.
+   - Use **≤ 2 examples per founder per class** in a support set (K = 16 from 16 distinct
+     founders is unrealistic for rare classes).
+   - **Round 1 (~600):** random stratified — ~7 per founder, spread over windows and seasons,
+     ≤ 1 per `shot_id`. Measures the real class mix.
+   - **Round 2 (~600–900):** targeted at rare classes, mined with a FER model **not** in the
+     benchmark (e.g. HSEmotion / py-feat) and from the `post_decision` window (allowed for CV).
+     Document the selection — it changes the test-set class mix.
+4. **Labelling guide:** classes **neutral, happy/smiling, surprised, angry** + `uncertain`
+   (blurry, turned, mid-word); "displayed expression, not felt emotion"; rules such as
+   talking mouth ≠ surprise; 30–50 agreed example images. Extra tags per crop: **talking**,
+   **face turned**, **occluded** (needed for the Experiment 3 error analysis).
 
 ### Step 6 — Expression labelling (Gate B)
-1. Simple labelling tool (one crop at a time, keyboard shortcuts) or Label Studio.
-2. **Double-label ~200 stratified crops**; adjudicate; report Cohen's/Fleiss' kappa.
-3. Keep a class only if enough examples across **enough different founders** to support
-   K = 16 shots plus validation/test. Expect angry/surprised to be rare — decide with counts.
-4. Output `annotations/expression_labels.csv` (committed).
+1. Keyboard labelling tool (one crop at a time; number key = class; toggle keys for tags;
+   logs time per crop) → `annotations/expression_labels.csv` (committed).
+2. **Double-label ~200 crops** from both rounds by a second person (D3); adjudicate; report
+   Cohen's kappa.
+3. After Round 1, decide classes (D4): drop or merge a class heading for < ~60 test examples or
+   < ~8 founders (e.g. angry → "other negative", or replace with sad/disappointed). Never
+   relabel borderline faces to balance classes.
+4. **Time estimate:** guide + calibration 1–1.5 h (both); Round 1 45–60 min; Round 2 1–1.5 h;
+   double-labelling 15–25 min; adjudication 30 min → **~3.5–5 h main labeller, ~1.5–2 h second
+   person**. Sessions of 30–40 min; time the first 100 crops and re-estimate.
 
 ### Step 7 — CV experiments (RQ1)
+0. **Environment check — do early, before labelling:** install PyTorch + CLIP (`open_clip`)
+   on Python 3.14; load EmoNet weights; check EmoNet's licence. Tip-Adapter is small enough to
+   re-implement on cached CLIP features (cache keys/values + α/β), which is likely easier than
+   adapting the official ImageNet-style code — keep it faithful to the paper.
 1. **Zero-shot CLIP** with prompt templates (tune templates on validation people only).
-2. **Tip-Adapter** (official code) at K = 1, 4, 8, 16, multiple support draws from different
-   founders; tune α/β on validation people only.
-3. **EmoNet** (check weights, licence, Python 3.14 compatibility early); map to shared classes.
-4. Metrics: macro-F1 (primary), per-class recall, confusion matrices, variability across draws.
-5. Leakage demo: random frame split vs person-disjoint; error analysis (talking, pose, blur,
-   wide shots, multiple founders).
+2. **Tip-Adapter** at K = 1, 4, 8, 16, multiple support draws from different founders;
+   tune α/β on validation people only.
+3. **EmoNet**; map to shared classes (or a documented common-label subset).
+4. Metrics: macro-F1 (primary), per-class recall, confusion matrices, variability across draws;
+   **95% CIs by founder-level bootstrap** (test set is only ~26 founders).
+5. Leakage demo: random frame split vs person-disjoint; error analysis by tag (talking, turned,
+   occluded), blur, face size, multiple founders in frame.
 6. Freeze the selected model before Step 8.
 
 ### Step 8 — Funding analysis (RQ2, exploratory)
-1. Score all founder faces in `presentation` and `presentation + qa` windows.
-2. Aggregate per founder, then per pitch (means/proportions only — never frame counts).
-   Record founder screen time as a diagnostic, not a predictor.
-3. Join metadata; M0 (ask amount, equity, valuation, team size, industry) → M1 (+ mean smile)
-   → M2 (+ small prespecified expression set). Regularised logistic regression,
-   season-aware CV; ROC-AUC, PR-AUC, Brier, with CIs. Outcomes: `Got Deal` and
-   "≥1 offer" (`deal` + `offer_declined`).
-4. Report as exploratory (n = 56); no causal claims.
+1. **Before scoring anything:** record D1 (window) and the exact feature list and covariates
+   (pre-registration note in this file).
+2. Score all confirmed founder faces in `presentation` and `presentation + qa`.
+3. Aggregate **per shot → per founder → per pitch** (means/proportions only — never frame
+   counts), so long close-ups don't dominate. Minimum data rule per founder (e.g. ≥ 10 shots);
+   record screen time as a diagnostic, not a predictor.
+4. Models: M0 small business baseline (e.g. log ask amount, equity offered, team size —
+   valuation is redundant with ask/equity; industry has too many levels for n = 56; consider
+   `Pitchers Gender` as a confounder of smiling) → M1 (+ mean smile) → M2 (+ 1–2 prespecified
+   expression features). Regularised logistic regression, season-aware CV; ROC-AUC, PR-AUC,
+   Brier, with CIs. Outcomes: `Got Deal` and "≥ 1 offer" (`deal` + `offer_declined`).
+5. Report as exploratory (n = 56, unless D2 expands it); no causal claims.
+
+### After Step 8
+- Report: method, data pipeline (this file + walkthrough), results, limitations (perceived vs
+  felt emotion, TV editing, identity leakage, licences, ethics).
+- Presentation slides; replace the placeholder `README.md` and `main.py` with a real project
+  overview and run instructions.
 
 ---
 
@@ -226,9 +314,11 @@ air order); manual file `annotations/founders.csv` (edit `role`/`founder`, set `
 | 30 Oct | `pitch_idx` dropped — air order derived from `pitch_start` |
 | 31 Oct | Final sample: 14 episodes / 56 pitches (S09E01, S09E02 dropped; S09E04 added) |
 | 31 Oct | `notes` column is team-internal — leave untouched |
-| 2 Nov | Run Steps 2–8 locally on the M4 Pro, not on an Azure VM (footage must not be uploaded; compute is light) |
+| 2 Nov | Run Steps 2–8 locally on the M4 Pro, not on an Azure VM (footage must not be uploaded; compute is light) — reconfirmed 3 Nov |
 | 2 Nov | Frames are taken with ffmpeg `select` (first frame ≥ each whole second), not `fps=1`, because `fps=1` shifted frames by ~0.5 s against the shot cuts; shot lookup uses t + 0.025 s |
 | 3 Nov | Face quality thresholds: height ≥ 60 px, blur ≥ 10, det_score ≥ 0.7 (blur 60 discarded sharp but dark faces) |
+| 3 Nov | Face detection run with `--threads 4` at `nice 10` to keep the laptop cool (no slowdown observed) |
 | 3 Nov | Founder ID step 4.1: cluster per pitch then across pitches; Shark names suggested from metadata presence columns, confirmed manually |
 | 4 Nov | Shark flag thresholds: ≥ 0.25 shark, 0.15–0.25 uncertain (excluded), < 0.15 not shark; compared only with the pitch's panel |
+| 4 Nov | Founder review merge suggestions: centroid similarity ≥ 0.5 = same person; 0.4–0.5 shown as "maybe" only |
 | 4 Nov | `n_founders` corrected after founder review: IceShaker (#722) 1 → 5, Acton (#497) 2 → 1. Merge hints confirmed by user: all "same person" pairs + ValPark 307/308 merged; IceShaker 412/413 and BagBowl 87/88 are different people |

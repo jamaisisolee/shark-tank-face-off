@@ -1,0 +1,11 @@
+cluster_id,n_faces,n_pitches,n_episodes,suggested,match,label
+16,4645,56,14,kevin,1.0,kevin
+48,3886,56,14,mark,1.0,mark
+18,3294,48,12,robert,1.0,robert
+1,2935,44,11,lori,1.0,lori
+3,2373,36,9,barbara,1.0,barbara
+34,2080,32,8,daymond,1.0,daymond
+88,313,4,1,guest_carter,1.0,guest_carter
+136,287,4,1,guest_kutcher,1.0,guest_kutcher
+109,269,4,1,guest_rodriguez,1.0,guest_rodriguez
+17,32,5,5,,0.12,ignore

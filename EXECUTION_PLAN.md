@@ -17,12 +17,12 @@ _Last updated: 4 November 2026 (branch `jan-data-prep`)_
 |---|---|
 | 0. Contact sheets for locating pitches | ✅ Done (`scripts/contact_sheets.py`) |
 | 1. Pitch boundary annotation + validation | ✅ Done — 56 pitches in `annotations/pitches.csv` (`n_founders` corrected 4 Nov) |
-| 2. Frame extraction + shot detection | ✅ Done — 29,914 frames, 13,935 shots (`scripts/extract_frames.py`); **user check of boundary sheet pending** |
+| 2. Frame extraction + shot detection | ✅ Done — 29,914 frames, 13,935 shots (`scripts/extract_frames.py`); boundary sheet checked by user 4 Nov |
 | 3. Face detection + embeddings | ✅ Done — 46,051 faces in 95% of frames; 36,591 (79%) good quality (`scripts/detect_faces.py`) |
-| 4. Shark gallery + founder identification (Gate A) | 🔄 4.1 ✅ · 4.2 ✅ · 4.3 ✅ · **4.4 user review in progress** (merge hints + `n_founders` confirmed; per-pitch `checked` pending) · 4.5–4.6 ⏳ |
-| 5. Crop format, sampling, splits, labelling guide | ⏳ |
-| 6. Expression labelling (Gate B) | ⏳ manual |
-| 7. CV experiments — RQ1 | ⏳ (environment check should start now — see §3 Step 7) |
+| 4. Shark gallery + founder identification (Gate A) | ✅ 4.1–4.5 done · Gate A passed (4 Nov) — D2 still open |
+| 5. Crop format, sampling, splits, labelling guide | ✅ 4 Nov — crops, splits, Round 1 sample, tool, **draft** guide (guide needs calibration with 2nd annotator) |
+| 6. Expression labelling (Gate B) | ⏳ manual — next: calibration session (needs D3), then Round 1 |
+| 7. CV experiments — RQ1 | ⏳ 7.0: PyTorch + CLIP ✅; EmoNet downloaded, **test run waiting for user permission** |
 | 8. Funding analysis — RQ2 | ⏳ |
 
 ### Git state
@@ -43,16 +43,15 @@ _Last updated: 4 November 2026 (branch `jan-data-prep`)_
 | D5 | Ethics / data-protection sign-off; licences (InsightFace non-commercial; EmoNet TBC) | Check university requirements | Before report |
 
 ### Open housekeeping items
-- [ ] **CATEapp (S04E02, #166):** confirm `presentation_end` (`00:32:40`) is the first Shark
+- [x] **CATEapp (S04E02, #166):** (confirmed correct by user 4 Nov) confirm `presentation_end` (`00:32:40`) is the first Shark
       line rather than a deliberately extended point. Fix the timestamp if not.
-- [ ] User scan of `data/qc/window_boundaries.jpg` (`pitch_start` frames show the founder in the Tank).
+- [x] (confirmed by user 4 Nov) User scan of `data/qc/window_boundaries.jpg` (`pitch_start` frames show the founder in the Tank).
 - [ ] `annotations/pitches_annotated.csv` (original Excel export) and `annotations/pitches.xlsx`
       (stale *empty* template) are now committed — delete them if not wanted on GitHub.
 - [ ] `data/contact_sheets/` still contains sheets for S09E01/S09E02 (videos removed) and none
       for S09E04. Regenerate with `uv run scripts/contact_sheets.py S09E04` if needed; sheets can
       be deleted once annotation is final.
-- [ ] Add SciPy as an explicit dependency (`uv add scipy`) — `cluster_faces.py` imports it but it
-      is only installed via InsightFace.
+- [x] SciPy added as an explicit dependency (4 Nov).
 - [ ] Stale comment in `extract_frames.py::extract_frames()` still mentions `fps=1` trailing
       frames (code is correct).
 - [ ] Optional sanity check in VLC: iSlide (53 s presentation), IceShaker (203 s),
@@ -83,14 +82,19 @@ _Last updated: 4 November 2026 (branch `jan-data-prep`)_
 | `data/faces/clusters.parquet` | face → pitch_cluster, global_cluster | `cluster_faces.py` |
 | `data/faces/shark_gallery.npz` | one reference embedding per Shark/guest | `shark_gallery.py` |
 | `data/faces/identity.parquet` | face → shark_label, shark_sim, shark_status | `shark_gallery.py` |
+| `data/faces/founder_faces.parquet` | 16,792 founder faces: founder_id, source, sim, quality, window, shot | `assign_founders.py` |
+| `data/crops/<ep>/<face_id>.jpg` + `crops.parquet` | 16,792 founder crops, 320 px, 1.5× box | `make_crops.py` |
+| `data/external/emonet_src/emonet/` | EmoNet repo + weights (CC BY-NC-ND 4.0) | `git clone` |
 
 ### Manual annotation files (committed)
 | File | Content | Status |
 |---|---|---|
 | `annotations/pitches.csv` | 4 timestamps, `n_founders`, outcome per pitch | ✅ |
 | `annotations/shark_clusters.csv` | label per Shark candidate cluster | ✅ |
-| `annotations/founders.csv` | role / founder number per person cluster | 🔄 review in progress |
-| `annotations/expression_labels.csv` | expression label per crop | ⏳ Step 6 |
+| `annotations/founders.csv` | role / founder number per person cluster | ✅ reviewed 4 Nov |
+| `annotations/splits.csv` | split (support / validation / test) per pitch | ✅ fixed 4 Nov |
+| `annotations/label_round1.csv` | Round 1 sample: 630 crops, labelling order | ✅ fixed 4 Nov |
+| `annotations/expression_labels.csv` | expression label + tags + seconds per crop (append-only) | ⏳ Step 6 |
 
 ### `pitches.csv` columns
 | Column | Meaning |
@@ -118,15 +122,17 @@ Rows are in dataset order; on-air order = sort by `pitch_start`.
 
 Median lengths: presentation 108 s, Q&A 196 s, whole pitch ~9 min.
 
-**Data per founder (4 Nov, from suggested founder clusters, 86 founders):**
+**Data per founder (4 Nov, final `founder_faces.parquet`, 90 founders):**
 
-| Window | Good faces per founder (median, min) | Distinct shots per founder (median, min) | Founders < 10 shots |
+| Window | Faces used | Distinct shots per founder (median, min) | Founders < 10 shots |
 |---|---|---|---|
-| presentation | 38, 17 | 15, 4 | 11 / 86 |
-| presentation + qa | 100, 49 | 42, 21 | 0 / 86 |
+| presentation | good only | 16, 5 | 11 / 90 |
+| presentation | all (incl. flagged low quality) | 18, 9 | 2 / 90 |
+| presentation + qa | good only | 43, 15 | 0 / 90 |
+| presentation + qa | all | 48, 25 | 0 / 90 |
 
 Shots, not frames, are the independent views. Presentation-only is thin for ~11 founders →
-recommendation D1: presentation + qa primary. Recompute after Step 4.5.
+recommendation D1: presentation + qa primary. Per-founder table: `data/qc/founder_shots.csv`.
 
 ### Engineering conventions
 - Python 3.14, dependencies via `uv add`; run scripts with `uv run scripts/<name>.py`.
@@ -211,14 +217,15 @@ founders 1..n, rest `other`. Sheets: `data/qc/founder_review/` (one per pitch, a
 faces evenly spaced in time, marked P/Q/D). After the 4 Nov corrections: 95 founder rows,
 33 other; 31 pitches have exactly `n_founders` rows.
 
-**4.4 User review 🔄**
+**4.4 User review ✅**
 - Done (4 Nov): all "same person" merges + ValPark 307/308 confirmed; IceShaker 412/413 and
   BagBowl 87/88 are different people; `n_founders` IceShaker 1 → 5, Acton 2 → 1.
-- To do: go through each pitch sheet, fix `role` / `founder` where wrong (roles: `founder`,
-  `other`, `shark`, `mixed`, `ignore`), set `checked = y` on every row. Pay attention to
-  iSlide (#614: 5 groups, 1 founder). **Record minutes spent** (Gate A).
+- Done (4 Nov): user went through all pitch sheets; no further `role` / `founder` changes
+  needed beyond the merges and `n_founders` fixes above. All 128 rows `checked = y`
+  (96 founder rows = 90 founders after merges, 32 other; no `mixed`). Founder numbers 1..n
+  with no gaps in every pitch. Review time: **~20 min total** for 56 pitches (user estimate, 4 Nov).
 
-**4.5 Founder faces ⏳** (new script, e.g. `scripts/assign_founders.py`)
+**4.5 Founder faces ✅** (`scripts/assign_founders.py`)
 1. Validate `founders.csv`: every row `checked`; founder numbers 1..n_founders per pitch with
    no gaps; `mixed` rows reported.
 2. `founder_id = <pitch>_<n>` for all faces in confirmed founder clusters.
@@ -228,11 +235,50 @@ faces evenly spaced in time, marked P/Q/D). After the 4 Nov corrections: 95 foun
 4. Output `data/faces/founder_faces.parquet` (face_id, founder_id, assignment source/sim).
 5. Recompute the per-founder data table (§2) with confirmed founders.
 
-**4.6 Gate A ⏳**
+**Result (4 Nov):** validation passed. Candidates = every non-Shark face of the pitch not in a
+reviewed cluster, compared with all reviewed people of the pitch (founders + `other`); kept only
+if a founder is the nearest person and sim ≥ threshold. Thresholds chosen by the user from
+`data/qc/founder_borderline_good.jpg` / `_low.jpg`: **0.30** for good faces (kinds A
+unclustered, B uncertain-Shark flag), **0.40** for low-quality faces (kind C, flagged). 1,085
+candidates were nearest an `other` person and dropped. One face per founder per frame.
+Output: **16,792 faces** — 14,486 cluster, 144 A, 715 B, 1,447 C (low quality); 90 founders.
+Use `good_quality` to exclude kind C (always excluded from labelling).
+
+**4.6 Gate A ✅ passed** (4 Nov)
 Report: Shark/founder misassignment rate (rows changed in review ÷ rows), founders with no
 usable close-ups (Acton-type), review minutes per pitch. Decide D2 (Dataset B).
+- Misassignment: **~6 / 128 person rows (~5%)** needed a change — 4 IceShaker rows
+  other → founder (`n_founders` 1 → 5), 1 Acton row founder → other (2 → 1), 1 ValPark
+  "maybe" pair merged. All 6 "same person" merge suggestions were correct; 2 "maybe" pairs
+  correctly kept apart. No Shark faces found among founders.
+- Founders without usable close-ups: **none** — after 4.5 all 90 have ≥ 15 distinct shots
+  (good faces) in presentation + qa (median 43).
+- Review effort: **~20 min / 56 pitches ≈ 20 s per pitch** → ~1.5–2 h for 300 pitches;
+  manual review is not a blocker for Dataset B (D2).
 
 ### Step 5 — Crop format, sampling, splits, labelling guide
+
+**Result (4 Nov):**
+- **Crops** (`scripts/make_crops.py`): square, centred on the detector box, side 1.5× the
+  longer box side, 320 px JPEG q95, black padding outside the frame. Annotators and CLIP use
+  the whole crop; EmoNet (trained on tight face boxes, 256 px) uses the centre 1/1.5
+  (`make_crops.tight_box()`). 67% of crops are upscaled (source face < 213 px). 371 MB.
+- **Splits** (`scripts/make_splits.py` → `annotations/splits.csv`, fixed): whole pitches
+  assigned, best of 20,000 seeded draws balancing size, outcome, gender, ≥ 4 seasons per
+  split. **Support 28 pitches / 45 founders · validation 12 / 18 · test 16 / 27.**
+  Outcomes (founders deal/no_offer/declined): 26/15/4 · 9/8/1 · 16/9/2.
+- **Round 1 sample** (`scripts/sample_round1.py` → `annotations/label_round1.csv`, fixed):
+  7 good-quality crops per founder = **630**, distinct shots, spread over the founder's time on
+  screen (all windows), random face per shot, shuffled order. By window: presentation 141,
+  qa 231, post_decision 258. By split: 315 / 126 / 189.
+- **Labelling tool** (`scripts/label_tool.py`): OpenCV window, crop only (no founder/window/
+  outcome shown); tags t/f/o then label key 1–5/0 saves; `b` back; append-only CSV with
+  seconds per crop; resumes; `--only-order` for calibration / double-labelling subsets.
+- **Guide** (`LABELLING_GUIDE.md`): **draft**; to be agreed in the calibration session.
+  Added label **5 = other expression** (sad, disgust, contempt, fear) so Round 1 shows what
+  falls outside the four classes — informs D4.
+
+**Original plan:**
 1. **Crop format (decide first):** the 112×112 ArcFace crop is too tight/small for CLIP (224)
    and EmoNet (256). Use one looser, higher-resolution crop (from bbox + landmarks, e.g. 1.3–1.5×
    the face box, 224–256 px) for **both** annotators and models, so they see the same image.
@@ -268,7 +314,14 @@ usable close-ups (Acton-type), review minutes per pitch. Decide D2 (Dataset B).
 
 ### Step 7 — CV experiments (RQ1)
 0. **Environment check — do early, before labelling:** install PyTorch + CLIP (`open_clip`)
-   on Python 3.14; load EmoNet weights; check EmoNet's licence. Tip-Adapter is small enough to
+   on Python 3.14; load EmoNet weights; check EmoNet's licence.
+   **Status 4 Nov:** torch 2.15.0 + open-clip-torch 3.3.0 installed; MPS (Apple GPU) works;
+   OpenAI CLIP **RN50** (Tip-Adapter's default backbone) and **ViT-B/16** run zero-shot on
+   founder crops. EmoNet cloned to `data/external/emonet_src/emonet/` with 5- and 8-class
+   weights; licence **CC BY-NC-ND 4.0** (non-commercial, no derivatives — fine for coursework,
+   mention in report). Classes (8): neutral, happy, sad, surprise, fear, disgust, anger,
+   contempt — covers all four of ours. Input: tight face box resized to 256, RGB in [0, 1].
+   Test run not done yet (needs user permission to execute the downloaded code). Tip-Adapter is small enough to
    re-implement on cached CLIP features (cache keys/values + α/β), which is likely easier than
    adapting the official ImageNet-style code — keep it faithful to the paper.
 1. **Zero-shot CLIP** with prompt templates (tune templates on validation people only).
@@ -321,4 +374,9 @@ usable close-ups (Acton-type), review minutes per pitch. Decide D2 (Dataset B).
 | 3 Nov | Founder ID step 4.1: cluster per pitch then across pitches; Shark names suggested from metadata presence columns, confirmed manually |
 | 4 Nov | Shark flag thresholds: ≥ 0.25 shark, 0.15–0.25 uncertain (excluded), < 0.15 not shark; compared only with the pitch's panel |
 | 4 Nov | Founder review merge suggestions: centroid similarity ≥ 0.5 = same person; 0.4–0.5 shown as "maybe" only |
+| 4 Nov | Crop format: square 1.5× detector box, 320 px, shared by annotators and all models (EmoNet uses the centre 1/1.5) |
+| 4 Nov | Splits fixed by whole pitch: support 45 / validation 18 / test 27 founders |
+| 4 Nov | Round 1 = 7 crops per founder (630), all windows; labels add `other` (5) to see what the 4 classes miss |
+| 4 Nov | Founder review (4.4) complete: all rows confirmed as suggested, no further changes |
+| 4 Nov | Leftover-face assignment (4.5): nearest reviewed person of the same pitch must be a founder; sim ≥ 0.30 (good faces) / ≥ 0.40 (low quality, flagged) — chosen by user from borderline sheets |
 | 4 Nov | `n_founders` corrected after founder review: IceShaker (#722) 1 → 5, Acton (#497) 2 → 1. Merge hints confirmed by user: all "same person" pairs + ValPark 307/308 merged; IceShaker 412/413 and BagBowl 87/88 are different people |

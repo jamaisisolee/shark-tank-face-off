@@ -61,8 +61,14 @@ uv run scripts/label_tool.py --annotator <your-name> [--round ...] [--only-order
 | 2 | **happy** | Visible smile, from slight to laughing | Lip corners pulled up; cheeks raised; eyes may narrow. A polite closed-mouth smile counts. |
 | 3 | **surprised** | Clear surprise / astonishment | Brows raised **and** eyes widened; often jaw dropped. An open mouth alone is **not** surprise. |
 | 4 | **angry** | Clear annoyance / anger | Brows pulled down and together; lips pressed or tense; glare. |
-| 5 | **other** | A clear expression that is none of the above | Sad / disappointed (inner brows up, lip corners down), disgust (nose wrinkle), contempt (one-sided lip raise), fear. |
-| 0 | **uncertain** | You can't judge the expression from this image | Too blurry or dark, face mostly hidden, motion blur, mid-blink, caught mid-word so the face is distorted. |
+| 5 | **sad** | Clear sadness / disappointment | Inner ends of the brows raised; lip corners pulled down; eyelids drooping; gaze down. |
+| 6 | **fear** | Clear fear / anxiety | Brows raised **and pulled together** (flat, worried line); upper eyelids raised, eyes wide; lips stretched sideways. |
+| 0 | **uncertain** | You can't judge the expression from this image, **or** it is clearly none of the six | Too blurry or dark, face mostly hidden, motion blur, mid-blink, caught mid-word so the face is distorted. Also the rare disgust (nose wrinkle) or contempt (one-sided lip raise). |
+
+**Surprised vs fear** (the most similar pair): in surprise the brows are raised in a round arch
+and the jaw drops loosely; in fear the brows are raised but pulled together and the lips are
+stretched or tense. Not sure which → choose the one whose cues are clearest; if neither is
+clear, the face is probably neutral.
 
 ## Tags (any number, press before the label)
 
@@ -84,8 +90,8 @@ Tags still matter when you also choose a label — they are used to analyse mode
    smile is clear, surprised if the eyes/brows dominate.
 6. **Don't balance classes.** Most crops will be neutral or happy — that is expected. Never push a
    borderline face into a rare class.
-7. **Uncertain is a valid answer**, but use it for image problems, not for "hard to decide
-   between two expressions" (then follow rule 2 or 5).
+7. **Uncertain is a valid answer**, but use it for image problems (or a clear expression outside
+   the six), not for "hard to decide between two expressions" (then follow rule 2 or 5).
 8. Don't go back to change earlier answers because of later crops, except for real mistakes.
 
 ## Calibration (before Round 1, Jan and Cecilia, ~1–1.5 h)
@@ -111,4 +117,5 @@ _To be filled in after calibration: face_id — label/tags — why._
 | Date | Change |
 |---|---|
 | 4 Nov 2026 | Draft created |
+| 5 Nov 2026 | **Labels changed to six emotions**: neutral, happy, surprised, angry, sad, fear (+ uncertain); "other" removed. All earlier labels discarded, restart from calibration. |
 | 5 Nov 2026 | Annotators: Jan and Cecilia both label all crops; calibration as practice round `cal`; per-person label files; setup for a second laptop |

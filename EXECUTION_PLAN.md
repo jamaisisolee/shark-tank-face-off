@@ -272,11 +272,12 @@ usable close-ups (Acton-type), review minutes per pitch. Decide D2 (Dataset B).
   screen (all windows), random face per shot, shuffled order. By window: presentation 141,
   qa 231, post_decision 258. By split: 315 / 126 / 189.
 - **Labelling tool** (`scripts/label_tool.py`): OpenCV window, crop only (no founder/window/
-  outcome shown); tags t/f/o then label key 1–5/0 saves; `b` back; append-only CSV with
+  outcome shown); tags t/f/o then label key 1–6/0 saves; `b` back; append-only CSV with
   seconds per crop; resumes; `--only-order` for calibration / double-labelling subsets.
 - **Guide** (`LABELLING_GUIDE.md`): **draft**; to be agreed in the calibration session.
-  Added label **5 = other expression** (sad, disgust, contempt, fear) so Round 1 shows what
-  falls outside the four classes — informs D4.
+  **Labels (5 Nov): six emotions** — neutral, happy, surprised, angry, sad, fear (+ 0 uncertain,
+  which also covers the rare disgust/contempt). Same six as EmoNet minus its disgust/contempt,
+  so EmoNet maps directly. Earlier "other" label dropped; labelling restarts from calibration.
 
 **Original plan:**
 1. **Crop format (decide first):** the 112×112 ArcFace crop is too tight/small for CLIP (224)
@@ -309,7 +310,7 @@ usable close-ups (Acton-type), review minutes per pitch. Decide D2 (Dataset B).
    Round 2 overlap decided after Round 1. Cecilia labels on her laptop from a 14 MB crop pack
    (`scripts/make_label_pack.py`).
 3. After Round 1, decide classes (D4): drop or merge a class heading for < ~60 test examples or
-   < ~8 founders (e.g. angry → "other negative", or replace with sad/disappointed). Never
+   < ~8 founders (e.g. merge fear into surprised, or angry + sad into "negative"). Never
    relabel borderline faces to balance classes.
 4. **Time estimate:** guide + calibration 1–1.5 h (both); Round 1 45–60 min; Round 2 1–1.5 h;
    double-labelling 15–25 min; adjudication 30 min → **~3.5–5 h main labeller, ~1.5–2 h second
@@ -380,6 +381,7 @@ usable close-ups (Acton-type), review minutes per pitch. Decide D2 (Dataset B).
 | 4 Nov | Crop format: square 1.5× detector box, 320 px, shared by annotators and all models (EmoNet uses the centre 1/1.5) |
 | 4 Nov | Splits fixed by whole pitch: support 45 / validation 18 / test 27 founders |
 | 4 Nov | Round 1 = 7 crops per founder (630), all windows; labels add `other` (5) to see what the 4 classes miss |
+| 5 Nov | Labels changed to six emotions (neutral, happy, surprised, angry, sad, fear) + uncertain; `other` removed; labelling restarts (no labels had been kept) |
 | 4 Nov | Founder review (4.4) complete: all rows confirmed as suggested, no further changes |
 | 4 Nov | Leftover-face assignment (4.5): nearest reviewed person of the same pitch must be a founder; sim ≥ 0.30 (good faces) / ≥ 0.40 (low quality, flagged) — chosen by user from borderline sheets |
 | 4 Nov | `n_founders` corrected after founder review: IceShaker (#722) 1 → 5, Acton (#497) 2 → 1. Merge hints confirmed by user: all "same person" pairs + ValPark 307/308 merged; IceShaker 412/413 and BagBowl 87/88 are different people |

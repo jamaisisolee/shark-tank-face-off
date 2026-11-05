@@ -3,8 +3,8 @@
 Shows only the face crop (no founder, pitch, window or outcome). Keys:
   tags first (toggle):  t = talking   f = face turned   o = occluded
   then the label (saves + next):
-      1 = neutral   2 = happy/smiling   3 = surprised   4 = angry
-      5 = other expression (sad, disgust, contempt, ...)   0 = uncertain (can't judge)
+      1 = neutral   2 = happy   3 = surprised   4 = angry   5 = sad   6 = fear
+      0 = uncertain (can't judge from this image)
   b = back (re-label the previous crop; the newest row wins)    q / Esc = save + quit
 
 Pause any time: q / Esc, or close the window. Every label is written the moment you press the
@@ -37,10 +37,19 @@ LABELS_DIR = ROOT / "annotations" / "labels"
 FIELDS = ["face_id", "annotator", "round", "label", "talking", "turned", "occluded",
           "seconds", "labelled_at"]
 LABELS = {ord("1"): "neutral", ord("2"): "happy", ord("3"): "surprised", ord("4"): "angry",
-          ord("5"): "other", ord("0"): "uncertain"}
+          ord("5"): "sad", ord("6"): "fear", ord("0"): "uncertain"}
 TAGS = {ord("t"): "talking", ord("f"): "turned", ord("o"): "occluded"}
 SHOW = 480
 WIN = "expression labelling"
+
+
+def read_img(path: Path) -> np.ndarray | None:
+    """cv2.imread fails on Windows paths with non-ASCII characters (e.g. "Università"); read the
+    bytes with numpy and decode instead, which works everywhere."""
+    try:
+        return cv2.imdecode(np.fromfile(str(path), dtype=np.uint8), cv2.IMREAD_COLOR)
+    except (FileNotFoundError, OSError):
+        return None
 
 
 def out_file(annotator: str) -> Path:
@@ -78,7 +87,7 @@ def screen(img: np.ndarray, pos: int, total: int, tags: set[str], last: str) -> 
         cv2.putText(bar, f"[{key}] {name}", (150 + i * 110, 22), cv2.FONT_HERSHEY_SIMPLEX, 0.5,
                     on(name), 2 if name in tags else 1, cv2.LINE_AA)
     put("1 neutral   2 happy   3 surprised   4 angry", 58)
-    put("5 other expression   0 uncertain", 82)
+    put("5 sad   6 fear   0 uncertain", 82)
     put("b back   q pause/quit (saved)", 106, (110, 110, 110))
     if last:
         put(f"saved: {last}", 136, (0, 100, 0))
@@ -101,6 +110,12 @@ def main() -> None:
         lo, hi = map(int, a.only_order.split("-"))
         s = s[s.order.between(lo, hi)]
     items = list(s.itertuples())
+    f = out_file(annot)
+    if f.exists():
+        old = set(pd.read_csv(f, dtype=str).label) - set(LABELS.values())
+        if old:
+            raise SystemExit(f"{f} contains labels from an older label set ({', '.join(sorted(old))}).\n"
+                             f"Rename or move that file (e.g. to {f.stem}_old.csv) and start again.")
     done = done_ids(annot, a.round)
     i = next((k for k, r in enumerate(items) if r.face_id not in done), len(items))
     if i == len(items):
@@ -112,9 +127,10 @@ def main() -> None:
     tags, last, n_session, t_session = set(), "", 0, time.time()
     while i < len(items):
         r = items[i]
-        img = cv2.imread(str(ROOT / r.path))
+        img = read_img(ROOT / r.path)
         if img is None:
-            raise SystemExit(f"Missing crop: {r.path}  (unzip the label pack into the repo folder)")
+            raise SystemExit(f"Missing crop: {ROOT / r.path}\n(unzip the label pack inside the repo "
+                             f"folder so that a 'data' folder sits next to 'scripts')")
         t0 = time.time()
         while True:
             cv2.imshow(WIN, screen(img, i + 1, len(items), tags, last))

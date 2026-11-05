@@ -1,4 +1,7 @@
-# Expression Labelling Guide (DRAFT — agree with the second annotator before Round 1)
+# Expression Labelling Guide (DRAFT — agree in the calibration session before Round 1)
+
+**Annotators:** Jan and Cecilia. Both label **all** crops, separately. Always use the same
+lowercase name with `--annotator` (`jan`, `cecilia`).
 
 We label the **facial expression that is visible in this one still image**. We do **not** label
 what the person feels, how the pitch is going, or what happens next. If you recognise the
@@ -6,10 +9,49 @@ founder or remember the outcome, ignore it.
 
 ## Tool
 ```
-uv run scripts/label_tool.py --annotator <your-name>
+uv run scripts/label_tool.py --annotator <your-name> [--round ...] [--only-order ...]
 ```
-Tags first (toggle), then the label key saves and moves on. `b` goes back, `q` quits (progress
-is saved; re-run to resume). Sessions of 30–40 min. Expect ~3–6 s per crop.
+- Click the window once so it gets your key presses.
+- Tags first (toggle, they turn green), then the label key: it **saves immediately** and shows
+  the next face. `b` goes back one face (the new answer replaces the old one).
+- **Pause any time:** press `q` (or Esc, or close the window). Every answer is already saved.
+  To continue, run **the same command** again: it starts at the first face you haven't done.
+- Sessions of 30–40 min. Expect ~3–6 s per crop.
+- Your answers go to `annotations/labels/<your-name>.csv` (one file per person).
+
+## Setup on a second laptop (Cecilia)
+1. Clone the repo and check out the same branch (`jan-data-prep`).
+2. Get `label_pack_label_round1.zip` from Jan (~14 MB, only the 630 crops; the full data folder
+   is not needed) and unzip it **inside the repo folder**:
+   `unzip label_pack_label_round1.zip -d <repo folder>` → creates `data/crops/...`
+3. Install uv if needed (https://docs.astral.sh/uv/). Then, in the repo folder, use the light
+   version of the command (installs only OpenCV + pandas, not the whole project):
+   ```
+   uv run --no-project --with opencv-python --with pandas scripts/label_tool.py --annotator cecilia ...
+   ```
+   (`uv run scripts/label_tool.py ...` also works but first installs the full project, incl. PyTorch.)
+4. When a step is finished, send `annotations/labels/cecilia.csv` to Jan (or commit and push it:
+   each person has their own file, so there are no merge conflicts).
+
+## Who labels what
+
+| Step | Who | Command options | Crops | Time |
+|---|---|---|---|---|
+| 1. Calibration (practice) | Jan and Cecilia, separately | `--round cal --only-order 1-50` | 50 | ~5 min each |
+| 2. Review | together | `uv run scripts/compare_labels.py --round cal --annotators jan cecilia` | the disagreements | ~45–60 min |
+| 3. Round 1 | Jan and Cecilia, separately | *(none)* | all 630 | ~1 h each, 2 sessions |
+| 4. Agreement + settle disagreements | together (or a third person decides) | `compare_labels.py --round 1 --annotators jan cecilia` | the disagreements | ~30–60 min |
+| 5. Round 2 (rare expressions) | decided after Round 1 | list prepared after Round 1 | ~300 | — |
+
+- **Calibration labels are practice.** They are stored as round `cal` and not used as data.
+  In Round 1 everyone labels crops 1–50 again, using the agreed rules.
+- **Label on your own.** Don't discuss individual crops and don't open the other person's file
+  until you have both finished the step.
+- `compare_labels.py` prints agreement and Cohen's kappa, a confusion table, and makes
+  `data/qc/disagreements_<round>.jpg` (every disagreeing crop with both answers) plus a `.csv`.
+  It runs on Jan's laptop once both files are there.
+- The final label of a crop is the one both agree on; for disagreements, the label settled in
+  step 4. Faces that stay unclear are marked ambiguous.
 
 ## Labels (one per crop)
 
@@ -46,11 +88,20 @@ Tags still matter when you also choose a label — they are used to analyse mode
    between two expressions" (then follow rule 2 or 5).
 8. Don't go back to change earlier answers because of later crops, except for real mistakes.
 
-## Calibration (before Round 1, both annotators together, ~1–1.5 h)
+## Calibration (before Round 1, Jan and Cecilia, ~1–1.5 h)
+**Why only 50 crops?** Calibration is for agreeing on the rules, not for measuring agreement.
+50 crops take ~5 minutes to label and already show where you read faces differently (e.g. is a
+slight smile "happy" or "neutral"?). Discussing every disagreement takes most of the hour, and
+more crops would mostly repeat the same discussions. Agreement itself is measured afterwards on
+all 630 Round 1 crops, labelled with the final rules; measuring it on the crops you just
+discussed would make it look better than it is. If you still disagree a lot after the
+discussion (roughly more than 1 in 4 crops), do a second batch: `--round cal --only-order 251-300`.
+
 1. Read this guide together; adjust wording if you disagree.
-2. Both label the same 50 crops separately (`--only-order 1-50`), compare, discuss every
-   disagreement, and update the rules above.
-3. Pick **30–50 agreed example crops** (a few per label and tag, incl. hard cases) and list them
+2. Both label the same 50 crops separately (`--round cal --only-order 1-50`).
+3. Run `compare_labels.py --round cal --annotators jan cecilia`, open
+   `data/qc/disagreements_cal.jpg`, discuss each disagreement, and update the rules above.
+4. Pick **30–50 agreed example crops** (a few per label and tag, incl. hard cases) and list them
    below with a one-line reason.
 
 ## Agreed examples
@@ -60,3 +111,4 @@ _To be filled in after calibration: face_id — label/tags — why._
 | Date | Change |
 |---|---|
 | 4 Nov 2026 | Draft created |
+| 5 Nov 2026 | Annotators: Jan and Cecilia both label all crops; calibration as practice round `cal`; per-person label files; setup for a second laptop |

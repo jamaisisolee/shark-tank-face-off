@@ -20,8 +20,8 @@ _Last updated: 4 November 2026 (branch `jan-data-prep`)_
 | 2. Frame extraction + shot detection | ✅ Done — 29,914 frames, 13,935 shots (`scripts/extract_frames.py`); boundary sheet checked by user 4 Nov |
 | 3. Face detection + embeddings | ✅ Done — 46,051 faces in 95% of frames; 36,591 (79%) good quality (`scripts/detect_faces.py`) |
 | 4. Shark gallery + founder identification (Gate A) | ✅ 4.1–4.5 done · Gate A passed (4 Nov) — D2 still open |
-| 5. Crop format, sampling, splits, labelling guide | ✅ 4 Nov — crops, splits, Round 1 sample, tool, **draft** guide (guide needs calibration with 2nd annotator) |
-| 6. Expression labelling (Gate B) | ⏳ manual — next: calibration session (needs D3), then Round 1 |
+| 5. Crop format, sampling, splits, labelling guide | ✅ 4 Nov — crops, splits, Round 1 sample, tool, **draft** guide (guide needs calibration with Cecilia) |
+| 6. Expression labelling (Gate B) | ⏳ manual — next: calibration session (Jan + Cecilia), then Round 1 |
 | 7. CV experiments — RQ1 | ⏳ 7.0: PyTorch + CLIP ✅; EmoNet downloaded, **test run waiting for user permission** |
 | 8. Funding analysis — RQ2 | ⏳ |
 
@@ -38,7 +38,7 @@ _Last updated: 4 November 2026 (branch `jan-data-prep`)_
 |---|---|---|---|
 | D1 | Primary RQ2 predictor window | **presentation + qa** primary, presentation-only as robustness (see §2 Analysis windows) | Before any funding result is computed |
 | D2 | Dataset B (200–500 pitches) | Either source more episodes + run the 10-pitch timing test, or formally scope RQ2 to the 56-pitch exploratory analysis and say so in the report | After Gate A (Step 4.6) |
-| D3 | Second annotator for double-labelling (~200 crops) | Name a teammate now | Before Step 6 |
+| D3 | Second annotator for double-labelling (~200 crops) | ✅ 5 Nov: **Jan and Cecilia both label all Round 1 crops** (calibration 1–50 first); per-person files `annotations/labels/<name>.csv` | — |
 | D4 | Expression classes | Decide after labelling Round 1 counts (§3 Step 6) | After Round 1 |
 | D5 | Ethics / data-protection sign-off; licences (InsightFace non-commercial; EmoNet TBC) | Check university requirements | Before report |
 
@@ -303,8 +303,11 @@ usable close-ups (Acton-type), review minutes per pitch. Decide D2 (Dataset B).
 ### Step 6 — Expression labelling (Gate B)
 1. Keyboard labelling tool (one crop at a time; number key = class; toggle keys for tags;
    logs time per crop) → `annotations/expression_labels.csv` (committed).
-2. **Double-label ~200 crops** from both rounds by a second person (D3); adjudicate; report
-   Cohen's kappa.
+2. **Jan and Cecilia both label all 630 Round 1 crops** (after calibration on orders 1–50,
+   stored as round `cal`, practice only); `scripts/compare_labels.py` → agreement, Cohen's
+   kappa, disagreement sheet; settle disagreements (discussion or third-person tie-break).
+   Round 2 overlap decided after Round 1. Cecilia labels on her laptop from a 14 MB crop pack
+   (`scripts/make_label_pack.py`).
 3. After Round 1, decide classes (D4): drop or merge a class heading for < ~60 test examples or
    < ~8 founders (e.g. angry → "other negative", or replace with sad/disappointed). Never
    relabel borderline faces to balance classes.

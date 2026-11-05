@@ -18,7 +18,7 @@ import cv2
 import numpy as np
 import pandas as pd
 
-from label_tool import LABELS_DIR, ROOT
+from label_tool import LABELS_DIR, ROOT, read_img
 
 TAGS = ["talking", "turned", "occluded"]
 TILE = 240
@@ -46,7 +46,7 @@ def kappa(a: pd.Series, b: pd.Series) -> float:
 def sheet(rows: pd.DataFrame, names: list[str], out) -> None:
     tiles = []
     for r in rows.itertuples():
-        img = cv2.resize(cv2.imread(str(ROOT / r.path)), (TILE, TILE))
+        img = cv2.resize(read_img(ROOT / r.path), (TILE, TILE))
         bar = np.full((48, TILE, 3), 245, np.uint8)
         for j, n in enumerate(names):
             tg = "".join(t[0] for t in TAGS if getattr(r, f"{t}_{n}") == 1)

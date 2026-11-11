@@ -1,0 +1,151 @@
+"""Step 6, Gate B: settle the label disagreements between two annotators, together.
+
+Shows each crop where the two annotators gave different labels, with both answers. You agree
+on the final answer and press its key (same keys as label_tool.py). Tags start as the union of
+both annotators' tags; toggle them with t / f / o before pressing the label.
+  1 neutral  2 happy  3 surprised  4 angry  5 sad  6 fear  0 uncertain (still unclear)
+  b = back    q / Esc = pause (everything is saved; re-run the same command to continue)
+
+Decisions go to annotations/labels/adjudicated_<round>.csv (append-only, newest row wins).
+When every disagreement is settled (or with --export at any time) it writes the final labels
+to annotations/expression_labels.csv: the agreed label where both annotators matched, the
+settled label otherwise (column `source` = agreed / adjudicated). Tags: if both agreed on the
+label, a tag is set when either annotator set it.
+
+Usage: uv run scripts/adjudicate.py --round 1 --annotators jan cecilia [--export]
+"""
+
+import argparse
+import csv
+from datetime import datetime
+
+import cv2
+import numpy as np
+import pandas as pd
+
+from compare_labels import TAGS, load
+from label_tool import LABELS, LABELS_DIR, ROOT, read_img
+from label_tool import TAGS as TAG_KEYS
+
+SHOW = 480
+WIN = "adjudication"
+FIELDS = ["face_id", "round", "label", *TAGS, "annotator_labels", "decided_at"]
+
+
+def both(n1: str, n2: str, rnd: str, sample: str) -> pd.DataFrame:
+    s = pd.read_csv(ROOT / sample)[["order", "face_id", "path"]]
+    return s.join(load(n1, rnd).add_suffix(f"_{n1}"), on="face_id", how="inner") \
+            .join(load(n2, rnd).add_suffix(f"_{n2}"), on="face_id", how="inner").sort_values("order")
+
+
+def decided(f) -> pd.DataFrame:
+    if not f.exists():
+        return pd.DataFrame(columns=FIELDS).set_index("face_id")
+    return pd.read_csv(f).drop_duplicates("face_id", keep="last").set_index("face_id")
+
+
+def screen(img, r, n1, n2, pos, total, tags, last):
+    face = cv2.resize(img, (SHOW, SHOW), interpolation=cv2.INTER_CUBIC)
+    bar = np.full((190, SHOW, 3), 245, np.uint8)
+    put = lambda txt, y, col=(30, 30, 30), s=0.5, w=1: cv2.putText(
+        bar, txt, (10, y), cv2.FONT_HERSHEY_SIMPLEX, s, col, w, cv2.LINE_AA)
+    put(f"{pos} / {total}   crop #{r.order}", 22, s=0.6)
+    for j, n in enumerate((n1, n2)):
+        tg = ", ".join(t for t in TAGS if getattr(r, f"{t}_{n}") == 1)
+        put(f"{n}: {getattr(r, f'label_{n}')}" + (f"  [{tg}]" if tg else ""), 50 + 24 * j,
+            (150, 40, 0), 0.6, 2)
+    for i, (key, name) in enumerate([("t", "talking"), ("f", "turned"), ("o", "occluded")]):
+        on = name in tags
+        cv2.putText(bar, f"[{key}] {name}", (10 + i * 120, 110), cv2.FONT_HERSHEY_SIMPLEX, 0.5,
+                    (0, 140, 0) if on else (150, 150, 150), 2 if on else 1, cv2.LINE_AA)
+    put("1 neutral  2 happy  3 surprised  4 angry  5 sad  6 fear  0 uncertain", 138)
+    put("b back   q pause/quit (saved)", 160, (110, 110, 110))
+    if last:
+        put(last, 182, (0, 100, 0))
+    return np.vstack([face, bar])
+
+
+def export(d: pd.DataFrame, n1: str, n2: str, adj: pd.DataFrame, rnd: str) -> None:
+    rows = []
+    for r in d.itertuples():
+        l1, l2 = getattr(r, f"label_{n1}"), getattr(r, f"label_{n2}")
+        if l1 == l2:
+            rows.append({"order": r.order, "face_id": r.face_id, "label": l1, "source": "agreed",
+                         **{t: int(getattr(r, f"{t}_{n1}") or getattr(r, f"{t}_{n2}")) for t in TAGS}})
+        elif r.face_id in adj.index:
+            a = adj.loc[r.face_id]
+            rows.append({"order": r.order, "face_id": r.face_id, "label": a.label,
+                         "source": "adjudicated", **{t: int(a[t]) for t in TAGS}})
+    out = pd.DataFrame(rows)
+    out.insert(2, "round", rnd)
+    out[[f"label_{n1}", f"label_{n2}"]] = d.set_index("face_id").loc[out.face_id, [f"label_{n1}", f"label_{n2}"]].to_numpy()
+    f = ROOT / "annotations" / "expression_labels.csv"
+    out.to_csv(f, index=False, lineterminator="\n")
+    missing = len(d) - len(out)
+    print(f"Wrote {len(out)} final labels -> {f}"
+          + (f"  ({missing} disagreements not settled yet, left out)" if missing else ""))
+    print(out.label.value_counts().to_string())
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--round", default="1")
+    ap.add_argument("--annotators", nargs=2, required=True)
+    ap.add_argument("--sample", default="annotations/label_round1.csv")
+    ap.add_argument("--export", action="store_true", help="only write the final label file")
+    a = ap.parse_args()
+    n1, n2 = [x.lower() for x in a.annotators]
+    d = both(n1, n2, a.round, a.sample)
+    f = LABELS_DIR / f"adjudicated_{a.round}.csv"
+    dis = list(d[d[f"label_{n1}"] != d[f"label_{n2}"]].itertuples())
+
+    if not a.export:
+        done = set(decided(f).index)
+        i = next((k for k, r in enumerate(dis) if r.face_id not in done), len(dis))
+        print(f"{len(dis)} disagreements, {len(done & {r.face_id for r in dis})} settled, starting at {i + 1}")
+        cv2.namedWindow(WIN, cv2.WINDOW_AUTOSIZE)
+        last = ""
+        while i < len(dis):
+            r = dis[i]
+            img = read_img(ROOT / r.path)
+            if img is None:
+                raise SystemExit(f"Missing crop: {ROOT / r.path}")
+            tags = {t for t in TAGS if getattr(r, f"{t}_{n1}") == 1 or getattr(r, f"{t}_{n2}") == 1}
+            while True:
+                cv2.imshow(WIN, screen(img, r, n1, n2, i + 1, len(dis), tags, last))
+                k = cv2.waitKey(100) & 0xFF
+                if cv2.getWindowProperty(WIN, cv2.WND_PROP_VISIBLE) < 1:
+                    k = 27
+                if k == 255:
+                    continue
+                if k in TAG_KEYS:
+                    tags ^= {TAG_KEYS[k]}
+                elif k in LABELS:
+                    new = not f.exists()
+                    with open(f, "a", newline="") as fh:
+                        w = csv.DictWriter(fh, fieldnames=FIELDS, lineterminator="\n")
+                        if new:
+                            w.writeheader()
+                        w.writerow({"face_id": r.face_id, "round": a.round, "label": LABELS[k],
+                                    **{t: int(t in tags) for t in TAGS},
+                                    "annotator_labels": f"{getattr(r, f'label_{n1}')}|{getattr(r, f'label_{n2}')}",
+                                    "decided_at": datetime.now().isoformat(timespec="seconds")})
+                    last, i = f"saved #{r.order}: {LABELS[k]}", i + 1
+                    break
+                elif k == ord("b") and i > 0:
+                    i, last = i - 1, "back: decide this one again"
+                    break
+                elif k in (ord("q"), 27):
+                    i = len(dis) + 1
+                    break
+        cv2.destroyAllWindows()
+        cv2.waitKey(1)
+        left = len({r.face_id for r in dis} - set(decided(f).index))
+        if left:
+            print(f"Paused: {left} disagreements left. Re-run the same command to continue.")
+            return
+    export(d, n1, n2, decided(f), a.round)
+
+
+if __name__ == "__main__":
+    main()

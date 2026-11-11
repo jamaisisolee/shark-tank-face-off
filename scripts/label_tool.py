@@ -35,7 +35,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 LABELS_DIR = ROOT / "annotations" / "labels"
 FIELDS = ["face_id", "annotator", "round", "label", "talking", "turned", "occluded",
-          "seconds", "labelled_at"]
+          "labelled_at"]
 LABELS = {ord("1"): "neutral", ord("2"): "happy", ord("3"): "surprised", ord("4"): "angry",
           ord("5"): "sad", ord("6"): "fear", ord("0"): "uncertain"}
 TAGS = {ord("t"): "talking", ord("f"): "turned", ord("o"): "occluded"}
@@ -69,8 +69,10 @@ def append(row: dict) -> None:
     out = out_file(row["annotator"])
     out.parent.mkdir(parents=True, exist_ok=True)
     new = not out.exists()
+    # Follow the existing file's header, so files with older/extra columns stay aligned.
+    fields = FIELDS if new else next(csv.reader(open(out)))
     with open(out, "a", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=FIELDS, lineterminator="\n")
+        w = csv.DictWriter(f, fieldnames=fields, lineterminator="\n", extrasaction="ignore", restval="")
         if new:
             w.writeheader()
         w.writerow(row)
@@ -131,7 +133,6 @@ def main() -> None:
         if img is None:
             raise SystemExit(f"Missing crop: {ROOT / r.path}\n(unzip the label pack inside the repo "
                              f"folder so that a 'data' folder sits next to 'scripts')")
-        t0 = time.time()
         while True:
             cv2.imshow(WIN, screen(img, i + 1, len(items), tags, last))
             k = cv2.waitKey(100) & 0xFF
@@ -144,7 +145,6 @@ def main() -> None:
             elif k in LABELS:
                 append({"face_id": r.face_id, "annotator": annot, "round": a.round,
                         "label": LABELS[k], **{t: int(t in tags) for t in TAGS.values()},
-                        "seconds": round(time.time() - t0, 1),
                         "labelled_at": datetime.now().isoformat(timespec="seconds")})
                 last = f"#{i + 1} {LABELS[k]}" + (f" ({', '.join(sorted(tags))})" if tags else "")
                 tags, i, n_session = set(), i + 1, n_session + 1

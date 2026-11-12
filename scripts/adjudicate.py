@@ -101,18 +101,20 @@ def main() -> None:
 
     if not a.export:
         done = set(decided(f).index)
-        i = next((k for k, r in enumerate(dis) if r.face_id not in done), len(dis))
-        print(f"{len(dis)} disagreements, {len(done & {r.face_id for r in dis})} settled, starting at {i + 1}")
-        cv2.namedWindow(WIN, cv2.WINDOW_AUTOSIZE)
+        pending = [r for r in dis if r.face_id not in done]
+        i = 0
+        print(f"{len(dis)} disagreements, {len(dis) - len(pending)} settled, {len(pending)} remaining")
+        if pending:
+            cv2.namedWindow(WIN, cv2.WINDOW_AUTOSIZE)
         last = ""
-        while i < len(dis):
-            r = dis[i]
+        while i < len(pending):
+            r = pending[i]
             img = read_img(ROOT / r.path)
             if img is None:
                 raise SystemExit(f"Missing crop: {ROOT / r.path}")
             tags = {t for t in TAGS if getattr(r, f"{t}_{n1}") == 1 or getattr(r, f"{t}_{n2}") == 1}
             while True:
-                cv2.imshow(WIN, screen(img, r, n1, n2, i + 1, len(dis), tags, last))
+                cv2.imshow(WIN, screen(img, r, n1, n2, i + 1, len(pending), tags, last))
                 k = cv2.waitKey(100) & 0xFF
                 if cv2.getWindowProperty(WIN, cv2.WND_PROP_VISIBLE) < 1:
                     k = 27
@@ -136,7 +138,7 @@ def main() -> None:
                     i, last = i - 1, "back: decide this one again"
                     break
                 elif k in (ord("q"), 27):
-                    i = len(dis) + 1
+                    i = len(pending) + 1
                     break
         cv2.destroyAllWindows()
         cv2.waitKey(1)

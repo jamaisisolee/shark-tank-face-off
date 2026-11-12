@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
     "insightface>=2.1",
+    "ipykernel>=7.4.0",
     "onnxruntime>=1.31.1",
     "open-clip-torch>=3.3.0",
     "pandas>=3.1.0",

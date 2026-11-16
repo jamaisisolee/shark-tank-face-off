@@ -25,7 +25,6 @@ Calibration (practice, kept separate): --round cal --only-order 1-50
 import argparse
 import csv
 import time
-from datetime import datetime
 from pathlib import Path
 
 import cv2
@@ -34,8 +33,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
 LABELS_DIR = ROOT / "annotations" / "labels"
-FIELDS = ["face_id", "annotator", "round", "label", "talking", "turned", "occluded",
-          "labelled_at"]
+FIELDS = ["face_id", "annotator", "round", "label", "talking", "turned", "occluded"]
 LABELS = {ord("1"): "neutral", ord("2"): "happy", ord("3"): "surprised", ord("4"): "angry",
           ord("5"): "sad", ord("6"): "fear", ord("0"): "uncertain"}
 TAGS = {ord("t"): "talking", ord("f"): "turned", ord("o"): "occluded"}
@@ -144,8 +142,7 @@ def main() -> None:
                 tags ^= {TAGS[k]}
             elif k in LABELS:
                 append({"face_id": r.face_id, "annotator": annot, "round": a.round,
-                        "label": LABELS[k], **{t: int(t in tags) for t in TAGS.values()},
-                        "labelled_at": datetime.now().isoformat(timespec="seconds")})
+                        "label": LABELS[k], **{t: int(t in tags) for t in TAGS.values()}})
                 last = f"#{i + 1} {LABELS[k]}" + (f" ({', '.join(sorted(tags))})" if tags else "")
                 tags, i, n_session = set(), i + 1, n_session + 1
                 break

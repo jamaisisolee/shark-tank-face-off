@@ -7,7 +7,7 @@ what to do next**. Update the status section at the end of every session.
 For a plain-language explanation of every step and script, see
 [`PIPELINE_WALKTHROUGH.md`](PIPELINE_WALKTHROUGH.md) (local only — git-ignored).
 
-_Last updated: 4 November 2026 (branch `jan-data-prep`)_
+_Last updated for class decision: 16 November 2026 (branch `jan-data-prep`); earlier pipeline status below is historical._
 
 ---
 
@@ -39,7 +39,7 @@ _Last updated: 4 November 2026 (branch `jan-data-prep`)_
 | D1 | Primary RQ2 predictor window | **presentation + qa** primary, presentation-only as robustness (see §2 Analysis windows) | Before any funding result is computed |
 | D2 | Dataset B (200–500 pitches) | Either source more episodes + run the 10-pitch timing test, or formally scope RQ2 to the 56-pitch exploratory analysis and say so in the report | After Gate A (Step 4.6) |
 | D3 | Second annotator for double-labelling (~200 crops) | ✅ 5 Nov: **Jan and Cecilia both label all Round 1 crops** (calibration 1–50 first); per-person files `annotations/labels/<name>.csv` | — |
-| D4 | Expression classes | Decide after labelling Round 1 counts (§3 Step 6) | After Round 1 |
+| D4 | Expression classes | ✅ 16 Nov: four modelling classes — neutral, happy, surprised, negative (angry + sad + fear). Keep the original six labels; exclude uncertain. Derived manifests: `annotations/four_class/`. | — |
 | D5 | Ethics / data-protection sign-off; licences (InsightFace non-commercial; EmoNet TBC) | Check university requirements | Before report |
 
 ### Open housekeeping items
@@ -385,3 +385,4 @@ usable close-ups (Acton-type), review minutes per pitch. Decide D2 (Dataset B).
 | 4 Nov | Founder review (4.4) complete: all rows confirmed as suggested, no further changes |
 | 4 Nov | Leftover-face assignment (4.5): nearest reviewed person of the same pitch must be a founder; sim ≥ 0.30 (good faces) / ≥ 0.40 (low quality, flagged) — chosen by user from borderline sheets |
 | 4 Nov | `n_founders` corrected after founder review: IceShaker (#722) 1 → 5, Acton (#497) 2 → 1. Merge hints confirmed by user: all "same person" pairs + ValPark 307/308 merged; IceShaker 412/413 and BagBowl 87/88 are different people |
+| 16 Nov | D4: use four modelling classes: neutral, happy, surprised, and negative (angry + sad + fear). Keep six-class source labels and exclude uncertain. Derived Rounds 1–6 manifests are in `annotations/four_class/`; Round 7 positive-only fear search is excluded from the main dataset. |

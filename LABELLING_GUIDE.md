@@ -193,3 +193,4 @@ _To be filled in after calibration: face_id — label/tags — why._
 | 5 Nov 2026 | **Labels changed to six emotions**: neutral, happy, surprised, angry, sad, fear (+ uncertain); "other" removed. All earlier labels discarded, restart from calibration. |
 | 5 Nov 2026 | Annotators: Jan and Cecilia both label all crops; calibration as practice round `cal`; per-person label files; setup for a second laptop |
 | 5 Nov 2026 | Calibration 1: 38% agreement, kappa 0.25. Added "How to label a face (step by step)" (default neutral, two-cue rule, `t` always, traps table); second calibration as round `cal2` on crops 251–300 |
+| 16 Nov 2026 | Modelling decision D4: continue annotating the six expressions with this guide, then map angry, sad, and fear to negative for four-class modelling. Exclude uncertain. The derived data and provenance are in `annotations/four_class/`. |

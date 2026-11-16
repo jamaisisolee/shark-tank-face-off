@@ -1,7 +1,7 @@
 """Build a reproducible support-only training manifest with capped majorities.
 
 Uses final labels wherever available and Jan-file labels otherwise. The latter
-are model pre-labels in Rounds 2–6, not yet human-reviewed. No source labels are
+are provisional working labels in Rounds 2–7, not yet independently reviewed. No source labels are
 changed, and validation/test faces are never included.
 """
 
@@ -15,7 +15,8 @@ ROOT = Path(__file__).resolve().parent.parent
 ANNOTATIONS = ROOT / "annotations"
 OUT = ANNOTATIONS / "support_train_capped.csv"
 SAMPLES = ["label_round1.csv", "label_round2.csv", "label_rare1.csv",
-           "label_rare2.csv", "label_fear1.csv", "label_sad1.csv"]
+           "label_rare2.csv", "label_fear1.csv", "label_sad1.csv",
+           "label_fear_only.csv"]
 CAPS = {"neutral": 150, "happy": 120}
 SEED = "support-cap-v1"
 CLASSES = {"neutral", "happy", "surprised", "angry", "sad", "fear"}

@@ -1,8 +1,8 @@
 # Rare-expression search (16 November 2026)
 
-At the user's request, four more targeted batches were added after Round 2, without making
-the class-merging decision. All images were labelled using `LABELLING_GUIDE.md`'s six labels
-and three tags. Every reviewed crop, including neutral and uncertain, was retained.
+At the user's request, five more targeted searches were added after Round 2, without making
+the class-merging decision. Rounds 3–6 retained every reviewed crop. Round 7 was a
+positive-only fear search: all non-fear candidates were skipped without annotation rows.
 
 ## Files and provenance
 
@@ -12,9 +12,11 @@ and three tags. Every reviewed crop, including neutral and uncertain, was retain
 | 4 | `annotations/label_rare2.csv` | 180 | `annotations/labels/prelabels_rare2.csv` | `annotations/labels/jan.csv`, round 4 | `data/label_pack_label_rare2.zip` |
 | 5 | `annotations/label_fear1.csv` | 300 | `annotations/labels/prelabels_fear1.csv` | `annotations/labels/jan.csv`, round 5 | `data/label_pack_label_fear1.zip` |
 | 6 | `annotations/label_sad1.csv` | 300 | `annotations/labels/prelabels_sad1.csv` | `annotations/labels/jan.csv`, round 6 | `data/label_pack_label_sad1.zip` |
+| 7 | `annotations/label_fear_only.csv` | 18 fear positives | `annotations/labels/prelabels_fear_only.csv` | `annotations/labels/jan.csv`, round 7 | — |
 
-For all four rounds the model pre-labels were copied into `jan.csv`. **These 1,140 rows are
-not yet human-reviewed**; they are provisional, not adjudicated reference labels. Cecilia has not labelled these rounds.
+For Rounds 3–6 the provisional working labels are assigned to Jan in both the source
+files and `jan.csv`. **These 1,140 rows are not yet independently human-reviewed** and
+are not adjudicated reference labels. Cecilia has not labelled these rounds.
 Round 1's 630 final labels were not changed.
 
 ## How images were found
@@ -56,15 +58,24 @@ scores, nearby shots within 30 seconds of an existing sad example, and random pi
 crops, 10 from nearby crops, and two from random picks. All 300 classifications and tags
 are retained in `prelabels_sad1.csv`.
 
-All six samples use distinct face IDs; Rounds 5 and 6 have 300 distinct shots each, with no
+Round 7 (`scripts/find_fear_only_candidates.py`) screened 240 unseen faces: 160 test, 40
+validation, and 40 support. Candidate sheets and the full candidate index were written
+only under `/private/tmp/cv_fear_only_review`. An initial visual pass marked 34 candidates;
+a stricter second pass retained **18 fear positives only** (6 test, 8 validation, 4 support)
+across eight founders. No non-fear candidate received a label row. The 18 positive rows are
+assigned to Jan as provisional working labels; they have not been independently
+human-reviewed. This positive-only sample has no negatives, so it
+must not be used to estimate fear precision, prevalence, or an unbiased test result.
+
+All seven samples use distinct face IDs; Rounds 5–7 use distinct shots with no
 overlap with earlier sampled shots. The blinded sample CSVs contain no candidate
 class or score; selection audits and score tables are in git-ignored `data/`. Model-selected
-test crops are **not a random prevalence sample**. Rounds 4–6 also used existing test labels
+test crops are **not a random prevalence sample**. Rounds 4–7 also used existing test labels
 for candidate discovery. Report these choices when describing the final evaluation set.
 
 ## Provisional counts
 
-These are Round 1 final labels plus pre-labels (Jan file) for Rounds 2–6. They are **not**
+These are Round 1 final labels plus provisional Jan-file labels for Rounds 2–7. They are **not**
 two-annotator or adjudicated counts.
 
 | Label | Total | Support | Validation | Test | Test founders |
@@ -74,26 +85,25 @@ two-annotator or adjudicated counts.
 | surprised | 188 | 62 | 39 | 87 | 23 |
 | angry | 101 | 33 | 28 | 40 | 15 |
 | sad | 149 | 49 | 31 | 69 | 11 |
-| fear | 72 | 23 | 34 | 15 | 9 |
+| fear | 90 | 27 | 42 | 21 | 10 |
 | uncertain | 181 | 49 | 61 | 71 | 24 |
 
-The latest search increased sadness from 77 to 149, including validation sadness from 6
-to 31 and validation founders from four to 11. Fear still has relatively few independent
-test founders. Do not
+The latest fear-only search increased fear from 72 to 90, including test fear from 15 to 21.
+The new test positives come from three founders; test fear now spans ten founders. Do not
 relabel borderline faces to reach a target count.
 
 For model training, `annotations/support_train_capped.csv` keeps 150 neutral, 120 happy,
-and every rare-class support face (437 definite labels total). It leaves the full labels,
+and every rare-class support face (441 definite labels total). It leaves the full labels,
 validation, and test sets intact. See `TRAINING_SUBSET.md` for the selection rule and
 provisional-label status. This is a prepared manifest; no benchmark model uses it yet.
 
 ## Remaining annotation work
 
-Cecilia needs to label the 300 Round 2, 360 Round 3, 180 Round 4, 300 Round 5, and 300
-Round 6 crops independently (1,440 total), using the guide and corresponding sample file
-with `--round 2`, `3`, `4`, `5`, or `6`.
+Cecilia needs to label the 300 Round 2, 360 Round 3, 180 Round 4, 300 Round 5, 300
+Round 6, and 18 Round 7 crops independently (1,458 total), using the guide and
+corresponding sample file with `--round 2`, `3`, `4`, `5`, `6`, or `7`.
 If the study requires two **human** annotators, Jan must review and enter his own answers
-for these 1,440 crops; the current Jan-file rows are AI-derived. Compare and adjudicate each
+for these 1,458 crops; the current Jan-file rows are provisional. Compare and adjudicate each
 round before `scripts/adjudicate.py --annotators jan cecilia --export-all`. The exporter
 refuses to replace `annotations/expression_labels.csv` while any sampled crop lacks two
 answers or an adjudication where they disagree. No class merge has been applied.

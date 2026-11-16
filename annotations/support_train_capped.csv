@@ -436,3 +436,7 @@ S07E03_504_t000279_f0,504_2,support,6,281,qa,data/crops/S07E03/S07E03_504_t00027
 S07E03_504_t000157_f1,504_1,support,6,282,presentation,data/crops/S07E03/S07E03_504_t000157_f1.jpg,neutral,prelabel
 S07E01_497_t001294_f0,497_1,support,6,284,post_decision,data/crops/S07E01/S07E01_497_t001294_f0.jpg,happy,prelabel
 S06E04_392_t001166_f0,392_1,support,6,296,post_decision,data/crops/S06E04/S06E04_392_t001166_f0.jpg,happy,prelabel
+S09E04_721_t000999_f0,721_1,support,7,2,qa,data/crops/S09E04/S09E04_721_t000999_f0.jpg,fear,prelabel
+S09E04_721_t001090_f0,721_1,support,7,3,post_decision,data/crops/S09E04/S09E04_721_t001090_f0.jpg,fear,prelabel
+S09E04_721_t001035_f0,721_1,support,7,6,qa,data/crops/S09E04/S09E04_721_t001035_f0.jpg,fear,prelabel
+S09E04_721_t001149_f0,721_1,support,7,12,post_decision,data/crops/S09E04/S09E04_721_t001149_f0.jpg,fear,prelabel

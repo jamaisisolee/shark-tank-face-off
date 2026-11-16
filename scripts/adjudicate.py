@@ -99,7 +99,7 @@ def main() -> None:
     ap.add_argument("--annotators", nargs=2, required=True)
     ap.add_argument("--sample", default="annotations/label_round1.csv")
     ap.add_argument("--export", action="store_true", help="only write the final label file")
-    ap.add_argument("--export-all", action="store_true", help="combine complete rounds 1-6 without overwriting earlier labels")
+    ap.add_argument("--export-all", action="store_true", help="combine complete rounds 1-7 without overwriting earlier labels")
     a = ap.parse_args()
     n1, n2 = [x.lower() for x in a.annotators]
     if a.export_all:
@@ -109,7 +109,8 @@ def main() -> None:
                             ("3", "annotations/label_rare1.csv"),
                             ("4", "annotations/label_rare2.csv"),
                             ("5", "annotations/label_fear1.csv"),
-                            ("6", "annotations/label_sad1.csv")):
+                            ("6", "annotations/label_sad1.csv"),
+                            ("7", "annotations/label_fear_only.csv")):
             expected = len(pd.read_csv(ROOT / sample))
             pair = both(n1, n2, rnd, sample)
             if len(pair) != expected:

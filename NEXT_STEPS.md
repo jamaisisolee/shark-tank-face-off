@@ -17,7 +17,7 @@ _Written 12 Nov 2026 (branch `jan-data-prep`)._
 | 6b. Round 1 labelling (630 crops, Jan + Cecilia) | ✅ 65% agreement, kappa 0.45 (talking 0.61, turned 0.68, occluded 0.33) |
 | 6c. Round 1 disagreements settled | ✅ all 222 → `annotations/labels/adjudicated_1.csv` |
 | 6d. Round 1 final labels | ✅ `annotations/expression_labels.csv` (630 crops: 408 agreed, 222 settled) |
-| 6e. Class decision (D4) + Round 2 | ⏳ **next** |
+| 6e. Class decision (D4) + later rounds | ✅ Four-class mapping chosen 16 Nov; Rounds 2–7 sampled, with Rounds 2–7 still provisional (see `RARE_SEARCH_STATUS.md`) |
 | 7. CV experiments (RQ1) | ⏳ environment only (PyTorch, CLIP, EmoNet weights downloaded) |
 | 8. Funding analysis (RQ2) | ⏳ not started |
 | 9. Report + slides | ⏳ not started |

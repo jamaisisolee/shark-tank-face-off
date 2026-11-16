@@ -1,7 +1,7 @@
 # Round 2 handoff (16 November 2026)
 
-Two further rare-expression search batches were added afterward; see `RARE_SEARCH_STATUS.md`
-for the current four-round counts and remaining annotation work.
+Further rare-expression searches were added afterward; see `RARE_SEARCH_STATUS.md`
+for the current seven-round counts and remaining annotation work.
 
 The class decision (D4) was deliberately deferred. Round 2 uses the six labels and three tags
 in `LABELLING_GUIDE.md`; no class has been merged or dropped.
@@ -11,8 +11,9 @@ in `LABELLING_GUIDE.md`; no class has been merged or dropped.
 - `annotations/label_round2.csv`: 300 blinded crops from 83 founders; support 150,
   validation 60, test 90; presentation 66, Q&A 114, post-decision 120.
 - `data/label_pack_label_round2.zip`: local 6.6 MB pack for the second laptop (git-ignored).
-- `annotations/labels/prelabels_round2.csv`: model pre-labels for all 300 crops, using the
-  guide's visible-cue rules, copied into `annotations/labels/jan.csv` as round 2.
+- `annotations/labels/prelabels_round2.csv`: provisional working labels for all 300 crops,
+  assigned to Jan using the guide's visible-cue rules and copied into
+  `annotations/labels/jan.csv` as round 2.
   **Not yet human-reviewed.** Counts: neutral 172, happy 36, surprised 23, angry 27, sad 12, fear 4,
   uncertain 26. Tags: talking 142, turned 50, occluded 8.
 
@@ -53,5 +54,5 @@ uv run scripts/adjudicate.py --annotators jan cecilia --export-all
 ```
 
 `--export-all` refuses to replace the Round 1 file until both answer sets cover every
-sampled crop in Rounds 2–4 and all disagreements are settled. It retains the six original labels; merging
+sampled crop in Rounds 2–7 and all disagreements are settled. It retains the six original labels; merging
 classes, if chosen later, belongs in a separate derived modelling column or file.

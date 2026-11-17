@@ -21,4 +21,10 @@ data/
 # macOS
 .DS_Store
 
-PIPELINE_WALKTHROUGH.md
+# Local working notes; keep the core project documents in Git
+*.md
+!/README.md
+!/EXECUTION_PLAN.md
+!/NEXT_STEPS.md
+
+proposal_v2.html

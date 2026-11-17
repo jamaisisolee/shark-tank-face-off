@@ -7,10 +7,10 @@ both annotators' tags; toggle them with t / f / o before pressing the label.
   b = back    q / Esc = pause (everything is saved; re-run the same command to continue)
 
 Decisions go to annotations/labels/adjudicated_<round>.csv (append-only, newest row wins).
-When every disagreement is settled (or with --export at any time) it writes the final labels
-to annotations/expression_labels.csv: the agreed label where both annotators matched, the
-settled label otherwise (column `source` = agreed / adjudicated). Tags: if both agreed on the
-label, a tag is set when either annotator set it.
+When every disagreement is settled, --export-all writes final labels from all rounds
+to annotations/expression_labels.csv. For a single round, automatic export occurs only
+if the existing file has no other rounds. Tags: if both agreed on the label, a tag is
+set when either annotator set it.
 
 Usage: uv run scripts/adjudicate.py --round 1 --annotators jan cecilia [--export]
 """
@@ -100,7 +100,11 @@ def main() -> None:
     ap.add_argument("--sample", default="annotations/label_round1.csv")
     ap.add_argument("--export", action="store_true", help="only write the final label file")
     ap.add_argument("--export-all", action="store_true", help="combine complete rounds 1-7 without overwriting earlier labels")
+    ap.add_argument("--round1-annotator", help="Round 1 second annotator if different from later rounds")
+    ap.add_argument("--decisions-only", action="store_true", help="save review decisions without exporting final labels")
     a = ap.parse_args()
+    if a.decisions_only and (a.export or a.export_all):
+        ap.error("--decisions-only cannot be combined with --export or --export-all")
     n1, n2 = [x.lower() for x in a.annotators]
     if a.export_all:
         parts = []
@@ -111,11 +115,12 @@ def main() -> None:
                             ("5", "annotations/label_fear1.csv"),
                             ("6", "annotations/label_sad1.csv"),
                             ("7", "annotations/label_fear_only.csv")):
+            second = a.round1_annotator.lower() if rnd == "1" and a.round1_annotator else n2
             expected = len(pd.read_csv(ROOT / sample))
-            pair = both(n1, n2, rnd, sample)
+            pair = both(n1, second, rnd, sample)
             if len(pair) != expected:
                 raise SystemExit(f"Round {rnd}: only {len(pair)}/{expected} crops labelled by both annotators")
-            rows = final_rows(pair, n1, n2, decided(LABELS_DIR / f"adjudicated_{rnd}.csv"), rnd)
+            rows = final_rows(pair, n1, second, decided(LABELS_DIR / f"adjudicated_{rnd}.csv"), rnd)
             if len(rows) != expected:
                 raise SystemExit(f"Round {rnd}: {expected - len(rows)} disagreements remain unsettled")
             parts.append(rows)
@@ -174,6 +179,15 @@ def main() -> None:
         left = len({r.face_id for r in dis} - set(decided(f).index))
         if left:
             print(f"Paused: {left} disagreements left. Re-run the same command to continue.")
+            return
+    if a.decisions_only:
+        print(f"Round {a.round} decisions saved. Send {f} to the project owner.")
+        return
+    final_file = ROOT / "annotations" / "expression_labels.csv"
+    if not a.export and final_file.exists():
+        existing_rounds = set(pd.read_csv(final_file, dtype={"round": str})["round"])
+        if existing_rounds - {a.round}:
+            print(f"Round {a.round} decisions saved. Use --export-all after every round is complete.")
             return
     export(d, n1, n2, decided(f), a.round)
 

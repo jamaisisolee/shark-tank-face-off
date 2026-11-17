@@ -1,0 +1,15 @@
+face_id,round,label,talking,turned,occluded,annotator_labels
+S07E03_505_t000918_f0,7,neutral,1,0,0,fear|surprised
+S09E04_721_t000999_f0,7,neutral,1,0,0,fear|happy
+S09E04_721_t001090_f0,7,neutral,0,0,0,fear|neutral
+S09E04_722_t001507_f0,7,neutral,1,0,0,fear|surprised
+S09E04_721_t001035_f0,7,neutral,0,0,0,fear|neutral
+S09E04_722_t001766_f0,7,neutral,0,0,0,fear|neutral
+S04E02_166_t002127_f0,7,fear,1,0,0,fear|surprised
+S09E04_720_t000375_f0,7,neutral,0,0,0,fear|neutral
+S09E04_720_t000369_f0,7,neutral,1,0,0,fear|neutral
+S09E04_721_t001149_f0,7,happy,1,0,0,fear|happy
+S09E04_723_t002174_f0,7,sad,0,0,0,fear|sad
+S06E04_393_t002225_f0,7,surprised,0,0,0,fear|surprised
+S09E04_720_t000333_f0,7,neutral,0,0,0,fear|neutral
+S06E02_385_t000267_f0,7,surprised,1,0,0,fear|neutral

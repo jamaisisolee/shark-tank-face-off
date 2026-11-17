@@ -29,6 +29,16 @@ def load(annotator: str, rnd: str) -> pd.DataFrame:
     if not f.exists():
         raise SystemExit(f"No labels from '{annotator}' yet ({f}).")
     d = pd.read_csv(f, dtype={"round": str})
+    if (d["round"] == "auto").any():
+        combined = pd.read_csv(ROOT / "annotations/label_new_combined.csv", dtype={"source_round": str})
+        if combined.face_id.duplicated().any():
+            raise SystemExit("Combined sample has duplicate face IDs")
+        source_round = combined.set_index("face_id")["source_round"]
+        auto = d["round"] == "auto"
+        mapped = d.loc[auto, "face_id"].map(source_round)
+        if mapped.isna().any():
+            raise SystemExit(f"{f} contains auto-round faces outside the combined sample")
+        d.loc[auto, "round"] = mapped.to_numpy()
     d = d[d["round"] == rnd].drop_duplicates("face_id", keep="last")
     return d.set_index("face_id")[["label", *TAGS]]
 

@@ -46,11 +46,11 @@ def load_model(device: str) -> torch.nn.Module:
     net.eval()  # prediction mode, not training mode (EmoNet's eval() returns nothing, so no chaining)
     return net
 
-def prepare(path: Path) -> torch.Tensor:
+def prepare(path: Path , crop_scale: float =CROP_SCALE) -> torch.Tensor:
     """Open one crop, cut out the tight face, resize to 256 px, scale pixels to [0, 1]."""
     img = Image.open(path).convert("RGB")
     w, h = img.size
-    m = w * (1 - 1 / CROP_SCALE) / 2  # margin to cut on every side
+    m = w * (1 - 1 / crop_scale) / 2  # margin to cut on every side
     img = img.crop((round(m), round(m), round(w - m), round(h - m)))
     img = img.resize((EMONET_SIZE, EMONET_SIZE), Image.BILINEAR)
     x = np.asarray(img, dtype=np.float32) / 255.0  # height x width x 3, values 0-1

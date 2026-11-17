@@ -98,7 +98,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--annotator", required=True)
     ap.add_argument("--sample", default="annotations/label_round1.csv")
-    ap.add_argument("--round", default="1")
+    ap.add_argument("--round", default="1", help="Use 'auto' for a combined sample with a source_round column")
     ap.add_argument("--only-order", default="", help="e.g. 1-200")
     a = ap.parse_args()
     annot = a.annotator.strip().lower()
@@ -106,6 +106,8 @@ def main() -> None:
         raise SystemExit("--annotator: use a plain name, letters/digits only (e.g. jan, cecilia)")
 
     s = pd.read_csv(ROOT / a.sample).sort_values("order")
+    if a.round == "auto" and "source_round" not in s.columns:
+        raise SystemExit("--round auto requires a source_round column in the sample")
     if a.only_order:
         lo, hi = map(int, a.only_order.split("-"))
         s = s[s.order.between(lo, hi)]
@@ -116,12 +118,17 @@ def main() -> None:
         if old:
             raise SystemExit(f"{f} contains labels from an older label set ({', '.join(sorted(old))}).\n"
                              f"Rename or move that file (e.g. to {f.stem}_old.csv) and start again.")
-    done = done_ids(annot, a.round)
-    i = next((k for k, r in enumerate(items) if r.face_id not in done), len(items))
+    done = set()
+    if f.exists():
+        prior = pd.read_csv(f, dtype=str)
+        done = set(zip(prior["round"], prior["face_id"]))
+    item_round = lambda r: str(r.source_round) if a.round == "auto" else a.round
+    completed = lambda r: (item_round(r), r.face_id) in done
+    i = next((k for k, r in enumerate(items) if not completed(r)), len(items))
     if i == len(items):
         print(f"All {len(items)} crops already labelled by {annot}.")
         return
-    print(f"{annot}: {len(done & set(s.face_id))}/{len(items)} done, starting at #{i + 1}")
+    print(f"{annot}: {sum(map(completed, items))}/{len(items)} done, starting at #{i + 1}")
 
     cv2.namedWindow(WIN, cv2.WINDOW_AUTOSIZE)
     tags, last, n_session, t_session = set(), "", 0, time.time()
@@ -141,7 +148,7 @@ def main() -> None:
             if k in TAGS:
                 tags ^= {TAGS[k]}
             elif k in LABELS:
-                append({"face_id": r.face_id, "annotator": annot, "round": a.round,
+                append({"face_id": r.face_id, "annotator": annot, "round": item_round(r),
                         "label": LABELS[k], **{t: int(t in tags) for t in TAGS.values()}})
                 last = f"#{i + 1} {LABELS[k]}" + (f" ({', '.join(sorted(tags))})" if tags else "")
                 tags, i, n_session = set(), i + 1, n_session + 1
@@ -155,7 +162,9 @@ def main() -> None:
     cv2.destroyAllWindows()
     cv2.waitKey(1)
     mins = (time.time() - t_session) / 60
-    left = len(items) - len(done_ids(annot, a.round) & set(s.face_id))
+    saved = pd.read_csv(f, dtype=str)
+    saved_pairs = set(zip(saved["round"], saved["face_id"]))
+    left = sum((item_round(r), r.face_id) not in saved_pairs for r in items)
     print(f"Session: {n_session} crops in {mins:.1f} min "
           f"({60 * mins / max(n_session, 1):.1f} s per crop). Labels: {out_file(annot)}")
     print("All done for this set." if left == 0 else f"Paused: {left} left. Re-run the same command to continue.")

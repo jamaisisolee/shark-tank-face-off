@@ -33,6 +33,21 @@ uv run scripts/label_tool.py --annotator <your-name> [--round ...] [--only-order
 4. When a step is finished, send `annotations/labels/cecilia.csv` to Jan (or commit and push it:
    each person has their own file, so there are no merge conflicts).
 
+## All new crops in one session (Rounds 2–7)
+
+The combined queue is `annotations/label_new_combined.csv` (1,458 crops). Get
+`data/label_pack_label_new_combined.zip` from Jan and unzip it inside the repo folder.
+Then run:
+
+```sh
+uv run --no-project --with opencv-python --with pandas scripts/label_tool.py --annotator cecilia --sample annotations/label_new_combined.csv --round auto
+```
+
+Alissa completed this queue in `annotations/labels/alissa.csv`. Her file records `auto`
+as the round; the comparison and adjudication scripts map each face ID back to its
+source round. Corrections in the file are kept, with the newest answer used. Jan has
+reviewed his answers independently.
+
 ## Who labels what
 
 | Step | Who | Command options | Crops | Time |

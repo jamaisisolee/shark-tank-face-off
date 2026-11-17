@@ -1,6 +1,6 @@
 """Build four-class manifests without changing the six-class annotation files.
 
-Final adjudicated labels take precedence; Jan-file labels fill unfinished rounds.
+Final adjudicated labels take precedence; Jan's reviewed labels fill unfinished rounds.
 Round 7 is a positive-only search and is deliberately outside this dataset.
 """
 
@@ -46,7 +46,7 @@ def main() -> None:
     jan = pd.read_csv(ANNOTATIONS / "labels/jan.csv", dtype={"round": str})
     jan = jan[jan["round"].isin([str(i) for i in range(1, 7)])].copy()
     jan = jan.drop_duplicates(["face_id", "round"], keep="last")
-    jan["label_source"] = "prelabel"
+    jan["label_source"] = "jan_reviewed"
 
     label_fields = ["face_id", "round", "label", "label_source",
                     "talking", "turned", "occluded"]

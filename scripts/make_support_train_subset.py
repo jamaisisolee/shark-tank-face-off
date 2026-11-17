@@ -1,8 +1,7 @@
 """Build a reproducible support-only training manifest with capped majorities.
 
-Uses final labels wherever available and Jan-file labels otherwise. The latter
-are provisional working labels in Rounds 2–7, not yet independently reviewed. No source labels are
-changed, and validation/test faces are never included.
+Uses final labels wherever available and Jan's reviewed labels otherwise. No source
+labels are changed, and validation/test faces are never included.
 """
 
 import hashlib
@@ -63,7 +62,7 @@ def main() -> None:
     jan = pd.read_csv(ANNOTATIONS / "labels/jan.csv", dtype={"round": str})
     jan = jan[["face_id", "round", "label"]].drop_duplicates(
         ["face_id", "round"], keep="last")
-    jan["label_source"] = "prelabel"
+    jan["label_source"] = "jan_reviewed"
     labels = pd.concat([jan, final]).drop_duplicates(
         ["face_id", "round"], keep="last")
     support = samples[samples.split == "support"].merge(

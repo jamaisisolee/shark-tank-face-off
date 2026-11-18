@@ -33,8 +33,8 @@ _Status updated 18 November 2026. The team plan and split live in [`NEXT_STEPS.m
 ### Open decisions (need the user / team)
 | # | Decision | Recommendation | Deadline |
 |---|---|---|---|
-| D1 | Primary RQ2 predictor window | **presentation + qa** primary, presentation-only as robustness (see §2 Analysis windows) | Before any funding result is computed |
-| D2 | Dataset B (200–500 pitches) | Either source more episodes + run the 10-pitch timing test, or formally scope RQ2 to the 56-pitch exploratory analysis and say so in the report | After Gate A (Step 4.6) |
+| D1 | Primary RQ2 predictor window | ✅ 18 Nov: **presentation + qa** primary, presentation-only as robustness (see §2 Analysis windows) | — |
+| D2 | Dataset B (200–500 pitches) | ✅ 18 Nov: **no Dataset B**. RQ2 is scoped to the 56-pitch exploratory analysis, stated in the report | — |
 | D3 | Second annotator for double-labelling (~200 crops) | ✅ 5 Nov: **Jan and Cecilia both label all Round 1 crops** (calibration 1–50 first); per-person files `annotations/labels/<name>.csv` | — |
 | D4 | Expression classes | ✅ 16 Nov: four modelling classes — neutral, happy, surprised, negative (angry + sad + fear). Keep the original six labels; exclude uncertain. Derived manifests: `annotations/four_class/`. | — |
 | D5 | Ethics / data-protection sign-off; licences (InsightFace non-commercial; EmoNet TBC) | Check university requirements | Before report |
@@ -244,7 +244,7 @@ Use `good_quality` to exclude kind C (always excluded from labelling).
 **4.6 Gate A ✅ passed** (4 Nov)
 Report: Shark/founder misassignment rate (rows changed in review ÷ rows), founders with no
 usable close-ups (Acton-type), review minutes per pitch. Decide D2 (Dataset B).
-- Misassignment: **~6 / 128 person rows (~5%)** needed a change — 4 IceShaker rows
+- Misassignment: **6 / 128 person rows (4.7%)** needed a change (recount confirmed 18 Nov) — 4 IceShaker rows
   other → founder (`n_founders` 1 → 5), 1 Acton row founder → other (2 → 1), 1 ValPark
   "maybe" pair merged. All 6 "same person" merge suggestions were correct; 2 "maybe" pairs
   correctly kept apart. No Shark faces found among founders.
@@ -390,3 +390,6 @@ usable close-ups (Acton-type), review minutes per pitch. Decide D2 (Dataset B).
 | 4 Nov | `n_founders` corrected after founder review: IceShaker (#722) 1 → 5, Acton (#497) 2 → 1. Merge hints confirmed by user: all "same person" pairs + ValPark 307/308 merged; IceShaker 412/413 and BagBowl 87/88 are different people |
 | 16 Nov | D4: use four modelling classes: neutral, happy, surprised, and negative (angry + sad + fear). Keep six-class source labels and exclude uncertain. Derived Rounds 1–6 manifests are in `annotations/four_class/`; Round 7 positive-only fear search is excluded from the main dataset. |
 | 18 Nov | Extend the Tip-Adapter support-size curve beyond the proposal's K = 1, 4, 8, 16 to **K = 32 and K = all**, so the 748-face support pool is used rather than ≤ 64 faces. K = 1–32 keep ≤ 2 faces per founder per class (rare classes may saturate below 32; report actual counts). K = all uses the whole support pool with no founder cap, as one deterministic cache. The proposal's few-shot results stay the primary RQ1 answer; K = 32/all are reported as an extension. Validation and test sets unchanged. |
+| 18 Nov | Team agreed the method extension as final: identity-normalised Tip-Adapter (subtract each founder's mean CLIP feature, means from that founder's unlabelled faces only), with random-other-founder-mean and global-mean controls. |
+| 18 Nov | D1: RQ2 predictor window is **presentation + Q&A** (primary); presentation-only is the robustness check. |
+| 18 Nov | D2: no Dataset B. RQ2 is scoped to the **56 pitches** as an exploratory analysis; the report states the change from the proposal's 200–500. |

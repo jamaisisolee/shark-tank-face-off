@@ -329,9 +329,15 @@ usable close-ups (Acton-type), review minutes per pitch. Decide D2 (Dataset B).
    re-implement on cached CLIP features (cache keys/values + α/β), which is likely easier than
    adapting the official ImageNet-style code — keep it faithful to the paper.
 1. **Zero-shot CLIP** with prompt templates (tune templates on validation people only).
-2. **Tip-Adapter** at K = 1, 4, 8, 16, multiple support draws from different founders;
-   tune α/β on validation people only.
+2. **Tip-Adapter** at K = 1, 4, 8, 16, 32, multiple support draws from different founders
+   (≤ 2 per founder per class), plus **K = all**: the full 748-face support pool as the cache,
+   no per-founder cap, one deterministic cache (decision 18 Nov); tune α/β on validation people only.
 3. **EmoNet**; map to shared classes (or a documented common-label subset).
+3b. **Face vs wide crop (RQ1 Part B):** rerun the CLIP methods (zero-shot, Tip-Adapter at every K)
+   on `data/crops_wide/` (3× the face box, shifted down to show shoulders and upper chest) with the
+   same face IDs, labels, splits and settings as the face view (`data/crops/`, 1.5× box). Needs a
+   crop-view option in the CLIP scripts so the two views' features are saved separately. EmoNet stays
+   face-only: its centre cut-out assumes the 1.5× crop, so the wide view would not show the face.
 4. Metrics: macro-F1 (primary), per-class recall, confusion matrices, variability across draws;
    **95% CIs by founder-level bootstrap** (test set is only ~26 founders).
 5. Leakage demo: random frame split vs person-disjoint; error analysis by tag (talking, turned,
@@ -386,3 +392,4 @@ usable close-ups (Acton-type), review minutes per pitch. Decide D2 (Dataset B).
 | 4 Nov | Leftover-face assignment (4.5): nearest reviewed person of the same pitch must be a founder; sim ≥ 0.30 (good faces) / ≥ 0.40 (low quality, flagged) — chosen by user from borderline sheets |
 | 4 Nov | `n_founders` corrected after founder review: IceShaker (#722) 1 → 5, Acton (#497) 2 → 1. Merge hints confirmed by user: all "same person" pairs + ValPark 307/308 merged; IceShaker 412/413 and BagBowl 87/88 are different people |
 | 16 Nov | D4: use four modelling classes: neutral, happy, surprised, and negative (angry + sad + fear). Keep six-class source labels and exclude uncertain. Derived Rounds 1–6 manifests are in `annotations/four_class/`; Round 7 positive-only fear search is excluded from the main dataset. |
+| 18 Nov | Extend the Tip-Adapter support-size curve beyond the proposal's K = 1, 4, 8, 16 to **K = 32 and K = all**, so the 748-face support pool is used rather than ≤ 64 faces. K = 1–32 keep ≤ 2 faces per founder per class (rare classes may saturate below 32; report actual counts). K = all uses the whole support pool with no founder cap, as one deterministic cache. The proposal's few-shot results stay the primary RQ1 answer; K = 32/all are reported as an extension. Validation and test sets unchanged. |

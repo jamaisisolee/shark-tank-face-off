@@ -53,7 +53,7 @@ Past projects reviewed:
 |---|---|---|
 | Changes the method | ⚠️ "optional Option B-style" extension | **Make it the core contribution** (§3A) |
 | Capacity control | ❌ not planned | **Add** (§3A, §3B) |
-| Setting sweep | ✅ K = 1, 4, 8, 16; α/β grid | — |
+| Setting sweep | ✅ K = 1, 4, 8, 16 (+ 32 and all, added 18 Nov); α/β grid | — |
 | Comparison methods | ✅ zero-shot CLIP, EmoNet | — |
 | Pipeline / method figure | ❌ | Add |
 | Equations | ❌ | Tip-Adapter logit, our extension, macro-F1, bootstrap |
@@ -135,7 +135,8 @@ Tip-Adapter's cache beat simply training a classifier on the same examples?
 | Experiment | Question it answers |
 |---|---|
 | Zero-shot CLIP vs Tip-Adapter vs EmoNet | Main comparison (H1a, H1d) |
-| K = 1, 4, 8, 16 (10 draws each) | How many labelled faces are needed (H1b) |
+| K = 1, 4, 8, 16, 32 (10 draws each) + all 748 support faces | How many labelled faces are needed, and does more data keep helping (H1b) |
+| Face crop vs wide head-and-shoulders crop (CLIP methods) | Does visual context help (H1e, added 18 Nov) |
 | Random frame split vs person-disjoint split | How much leakage inflates accuracy (H1c) |
 | Text only vs cache only vs both | Which part of Tip-Adapter does the work |
 | α/β sensitivity | Is the result fragile to settings? |
@@ -158,7 +159,8 @@ Tip-Adapter's cache beat simply training a classifier on the same examples?
 - **Modest agreement.** κ 0.32–0.45; discuss it, don't hide it.
 - **RQ2 overreach.** n = 56; one table, exploratory, no causal claims.
 - **Unexplained changes from the proposal.** One sentence each: 40 → 56 pitches; angry →
-  negative (angry + sad + fear); 200–500 → 56 pitches (D2); presentation → presentation + Q&A (D1).
+  negative (angry + sad + fear); 200–500 → 56 pitches (D2); presentation → presentation + Q&A (D1);
+  K extended to 32/all; face vs wide-crop comparison added.
 
 ---
 
@@ -172,6 +174,8 @@ Tip-Adapter's cache beat simply training a classifier on the same examples?
 | **Everyone (30 min)** | Decide D1, D2, D5; agree the extension; agree the labelling wording |
 
 ## 7. Order of work
+
+_Update 18 Nov: step 1 is done (tag `labels-v1`). The full phased plan and split now live in [`NEXT_STEPS.md`](NEXT_STEPS.md)._
 
 1. Freeze the labels (fix `alissa.csv` round values, move `adjudicated_2–7.csv` into
    `annotations/labels/`, run `adjudicate.py --export-all`, rebuild `annotations/four_class/`,

@@ -32,13 +32,14 @@ Suggested predictions format, one CSV per method:
 
 Proposed scope, main text: zero-shot vs Tip-Adapter vs EmoNet, the K curve, leakage, the identity extension with its control, the linear probe, and the error analysis.
 Appendix: K = 32/all, face vs wide crop, the other ablations, extra face grids.
+Not planned: smoothing predictions within a shot (optional second extension in TOP_MARKS_PLAN §3A). Add it only if time is left after Phase 3.
 
 ### Phase 1: parallel work, starts now (needs no model outputs)
 
 **Cecilia**
 1. In `clip_features.py`, `clip_zeroshot.py`, and `clip_tip_adapter.py`: add `--view face|wide`, with the view in every output filename; add MPS support; add K = 32 and K = all to Tip-Adapter.
 2. Identity normalisation: an option that subtracts the founder's mean CLIP feature, plus controls that subtract a random other founder's mean or the global mean. Founder means come from that founder's unlabelled faces only.
-3. Linear-probe script: logistic regression trained on the same K support faces and draws as Tip-Adapter.
+3. Linear-probe script: logistic regression trained on the same K support faces and draws as Tip-Adapter, including K = 32 and **K = all**. K = all trains on all 748 support faces with class weights; this is the "use all the labelled data" result.
 4. Smoke test with `--limit`. Then run CLIP features for RN50 and ViT-B/16 on both views, and EmoNet on the face view only.
 
 **Jan**

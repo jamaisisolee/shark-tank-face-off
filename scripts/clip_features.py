@@ -56,19 +56,22 @@ def pick_device() -> str:
     return "cpu"
 
 
-def feature_files(model_name: str, view: str) -> tuple[Path, Path]:
-    """Where the features and their index live for one model + view."""
-    stem = f"clip_{model_name}_{view}"
+TTAS = ["none", "flip"]  # test-time augmentation: "flip" = average of the crop and its mirror
+
+
+def feature_files(model_name: str, view: str, tta: str = "none") -> tuple[Path, Path]:
+    """Where the features and their index live for one model + view (+ augmentation)."""
+    stem = f"clip_{model_name}_{view}" + ("" if tta == "none" else f"_{tta}")
     return OUT_DIR / f"{stem}.npy", OUT_DIR / f"{stem}_index.csv"
 
 
-def load_features(model_name: str, view: str) -> tuple[np.ndarray, pd.Series]:
+def load_features(model_name: str, view: str, tta: str = "none") -> tuple[np.ndarray, pd.Series]:
     """Saved features + a lookup face_id -> row number (made by this script)."""
-    npy, idx = feature_files(model_name, view)
+    npy, idx = feature_files(model_name, view, tta)
     if not npy.exists():
         raise SystemExit(
             f"Missing {npy.relative_to(ROOT)}. Run first:\n"
-            f"    uv run scripts/clip_features.py --view {view} --models {model_name}"
+            f"    uv run scripts/clip_features.py --view {view} --models {model_name} --tta {tta}"
         )
     row_of = pd.read_csv(idx).set_index("face_id")["row"]
     return np.load(npy), row_of
@@ -93,6 +96,7 @@ def encode(
     batch_size: int,
     checkpoint_dir: Path | None = None,
     save_every: int = 1024,
+    tta: str = "none",
 ) -> np.ndarray:
     """Run one CLIP model on all crops and return a (number of crops x feature size) array.
 
@@ -131,9 +135,15 @@ def encode(
                 for i in range(0, len(part_paths), batch_size):
                     batch = part_paths[i : i + batch_size]
                     # preprocess = CLIP's own resize to 224 px + colour normalisation
-                    x = torch.stack([preprocess(Image.open(p).convert("RGB")) for p in batch])
+                    images = [Image.open(p).convert("RGB") for p in batch]
+                    x = torch.stack([preprocess(im) for im in images])
                     f = model.encode_image(x.to(device)).float()
                     f = f / f.norm(dim=-1, keepdim=True)  # length 1: similarity = dot product
+                    if tta == "flip":  # also encode the mirror image and average the two
+                        flipped = [im.transpose(Image.FLIP_LEFT_RIGHT) for im in images]
+                        fm = model.encode_image(torch.stack([preprocess(im) for im in flipped]).to(device)).float()
+                        f = f + fm / fm.norm(dim=-1, keepdim=True)
+                        f = f / f.norm(dim=-1, keepdim=True)
                     chunk.append(f.cpu().numpy().astype(np.float32))
                     bar.update(len(batch))
                 parts[start] = np.concatenate(chunk)
@@ -157,6 +167,7 @@ def main() -> None:
     parser.add_argument(
         "--save-every", type=int, default=1024, help="save progress every N crops (resume point)"
     )
+    parser.add_argument("--tta", choices=TTAS, default="none", help="flip = average with mirror image")
     args = parser.parse_args()
 
     device = pick_device()
@@ -176,12 +187,12 @@ def main() -> None:
     )
 
     for name in args.models:
-        npy, idx = feature_files(name, args.view)
+        npy, idx = feature_files(name, args.view, args.tta)
         if npy.exists() and idx.exists() and pd.read_csv(idx)["face_id"].tolist() == index["face_id"].tolist():
             print(f"{npy.relative_to(ROOT)} already complete for these crops, skipping")
             continue
-        ckpt = OUT_DIR / "checkpoints" / f"clip_{name}_{args.view}"
-        feats = encode(name, paths, device, args.batch_size, ckpt, args.save_every)
+        ckpt = OUT_DIR / "checkpoints" / npy.stem
+        feats = encode(name, paths, device, args.batch_size, ckpt, args.save_every, args.tta)
         np.save(npy, feats)
         index.to_csv(idx, index=False)
         # Finished: the parts are no longer needed (ignore errors, e.g. OneDrive locking a file).

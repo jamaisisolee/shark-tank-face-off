@@ -68,11 +68,17 @@ def pick_device() -> str:
     return "cpu"
 
 
-def predict_rows(net, batch_paths: list[Path], device: str, crop_scale: float) -> list[dict]:
-    """EmoNet's 8 probabilities for a list of crops, one dict per crop."""
+def predict_rows(
+    net, batch_paths: list[Path], device: str, crop_scale: float, tta: str = "none"
+) -> list[dict]:
+    """EmoNet's 8 probabilities for a list of crops, one dict per crop.
+    tta = "flip": average the probabilities of the crop and its mirror image."""
     x = torch.stack([prepare(p, crop_scale) for p in batch_paths]).to(device)
-    logits = net(x)["expression"]  # raw scores, one per class
-    probs = torch.softmax(logits, dim=1).cpu().numpy()  # -> probabilities summing to 1
+    probs = torch.softmax(net(x)["expression"], dim=1)  # -> probabilities summing to 1
+    if tta == "flip":
+        mirrored = torch.flip(x, dims=[3])  # flip left-right (dimension 3 = image width)
+        probs = (probs + torch.softmax(net(mirrored)["expression"], dim=1)) / 2
+    probs = probs.cpu().numpy()
     rows = []
     for p, pr in zip(batch_paths, probs):
         row = {"face_id": p.stem, "path": p.relative_to(ROOT).as_posix(), "crop_scale": crop_scale}
@@ -93,7 +99,12 @@ def main() -> None:
     parser.add_argument(
         "--save-every", type=int, default=1024, help="save progress every N crops (resume point)"
     )
+    parser.add_argument(
+        "--tta", choices=["none", "flip"], default="none",
+        help="flip = average with the mirror image (saved as emonet_8_flip.csv)",
+    )
     args = parser.parse_args()
+    out_file = OUT if args.tta == "none" else OUT.with_name(f"emonet_8_{args.tta}.csv")
 
     device = pick_device()
     paths = sorted(CROPS_DIR.rglob("*.jpg"))[: args.limit]
@@ -101,7 +112,7 @@ def main() -> None:
 
     # Saves as it goes: every --save-every crops a part file is written. If the run stops,
     # the same command continues where it stopped (parts from other settings are ignored).
-    ckpt = OUT.parent / "checkpoints" / f"emonet_8_scale{args.crop_scale}_every{args.save_every}"
+    ckpt = OUT.parent / "checkpoints" / f"{out_file.stem}_scale{args.crop_scale}_every{args.save_every}"
     ckpt.mkdir(parents=True, exist_ok=True)
     for leftover in ckpt.glob("tmp_*.csv"):  # half-saved part from a crash
         leftover.unlink()
@@ -127,7 +138,7 @@ def main() -> None:
                 rows = []
                 for i in range(0, len(part_paths), args.batch_size):
                     batch = part_paths[i : i + args.batch_size]
-                    rows += predict_rows(net, batch, device, args.crop_scale)
+                    rows += predict_rows(net, batch, device, args.crop_scale, args.tta)
                     bar.update(len(batch))
                 parts[start] = pd.DataFrame(rows)
                 tmp = ckpt / f"tmp_{start:06d}.csv"
@@ -138,10 +149,10 @@ def main() -> None:
     df = pd.concat([parts[s] for s in sorted(parts)], ignore_index=True)
     if df["face_id"].tolist() != [p.stem for p in paths]:  # every crop exactly once, in order
         raise RuntimeError(f"Parts do not match the crops - delete {ckpt} and rerun")
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    df.to_csv(OUT, index=False)
+    out_file.parent.mkdir(parents=True, exist_ok=True)
+    df.to_csv(out_file, index=False)
     shutil.rmtree(ckpt, ignore_errors=True)  # finished: parts no longer needed
-    print(f"Saved {len(df)} rows to {OUT.relative_to(ROOT)}")
+    print(f"Saved {len(df)} rows to {out_file.relative_to(ROOT)}")
     print(df[["face_id", "top_class"]].head(10).to_string(index=False))
 
 

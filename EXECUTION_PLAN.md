@@ -7,7 +7,7 @@ what to do next**. Update the status section at the end of every session.
 For a plain-language explanation of every step and script, see
 [`PIPELINE_WALKTHROUGH.md`](PIPELINE_WALKTHROUGH.md) (local only — git-ignored).
 
-_Last updated for class decision: 16 November 2026 (branch `jan-data-prep`); earlier pipeline status below is historical._
+_Status updated 18 November 2026. The team plan and split live in [`NEXT_STEPS.md`](NEXT_STEPS.md); paper requirements in [`TOP_MARKS_PLAN.md`](TOP_MARKS_PLAN.md)._
 
 ---
 
@@ -19,19 +19,16 @@ _Last updated for class decision: 16 November 2026 (branch `jan-data-prep`); ear
 | 1. Pitch boundary annotation + validation | ✅ Done — 56 pitches in `annotations/pitches.csv` (`n_founders` corrected 4 Nov) |
 | 2. Frame extraction + shot detection | ✅ Done — 29,914 frames, 13,935 shots (`scripts/extract_frames.py`); boundary sheet checked by user 4 Nov |
 | 3. Face detection + embeddings | ✅ Done — 46,051 faces in 95% of frames; 36,591 (79%) good quality (`scripts/detect_faces.py`) |
-| 4. Shark gallery + founder identification (Gate A) | ✅ 4.1–4.5 done · Gate A passed (4 Nov) — D2 still open |
-| 5. Crop format, sampling, splits, labelling guide | ✅ 4 Nov — crops, splits, Round 1 sample, tool, **draft** guide (guide needs calibration with Cecilia) |
-| 6. Expression labelling (Gate B) | ⏳ manual — next: calibration session (Jan + Cecilia), then Round 1 |
-| 7. CV experiments — RQ1 | ⏳ 7.0: PyTorch + CLIP ✅; EmoNet downloaded, **test run waiting for user permission** |
-| 8. Funding analysis — RQ2 | ⏳ |
+| 4. Shark gallery + founder identification (Gate A) | ✅ 4.1–4.5 done · Gate A passed (4 Nov) — D2 to be confirmed at team meeting (proposed: RQ2 scoped to 56 pitches) |
+| 5. Crop format, sampling, splits, labelling guide | ✅ Done — face crops (1.5× box) and wide crops (3×, head + shoulders) for all 16,792 founder faces; splits fixed; guide final |
+| 6. Expression labelling (Gate B) | ✅ Done — 7 rounds adjudicated, 2,088 six-class labels; four-class benchmark 2,054 faces (support 748 / val 500 / test 186 random + 620 targeted). **Frozen: tag `labels-v1`** (18 Nov) |
+| 7. CV experiments — RQ1 | ⏳ Scripts exist (CLIP features, zero-shot, Tip-Adapter, EmoNet); no saved features/predictions yet. Next: NEXT_STEPS Phase 1–3 |
+| 8. Funding analysis — RQ2 | ⏳ RQ2 plan to be written before any funding result (NEXT_STEPS Phase 1, Alissa); metadata joins all 56 pitches |
 
 ### Git state
-- Committed on `jan-data-prep`: `2765e0c` (revised proposal) and `98c43a2` (scripts,
-  annotations, plan, lockfile). **Not pushed** — the branch has no upstream; first push needs
-  `git push -u origin jan-data-prep`. User `beep-sketch` has push access; no size/protection issues.
-- `annotations/founders.csv` was committed **before** the 4.4 review — commit again afterwards.
+- Work merges to `main` through PRs from `jan-data-prep` (latest: #14, 18 Nov).
+- `data/` is git-ignored (copyrighted footage). Crops and metadata are shared privately as zips in `data/share/`.
 - `PIPELINE_WALKTHROUGH.md` is git-ignored (stays local).
-- Commit/push only when the user asks.
 
 ### Open decisions (need the user / team)
 | # | Decision | Recommendation | Deadline |

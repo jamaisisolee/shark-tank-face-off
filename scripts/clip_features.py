@@ -26,6 +26,7 @@ Usage (from the repository root):
     uv run scripts/clip_features.py --view wide             # every wide crop, both models
 """
 import argparse
+import shutil
 from pathlib import Path
 
 import numpy as np
@@ -102,9 +103,11 @@ def encode(
     parts: dict[int, np.ndarray] = {}
     if checkpoint_dir is not None:
         checkpoint_dir.mkdir(parents=True, exist_ok=True)
-        # The list of crops must be identical, otherwise old parts belong to another run.
-        crop_list = "\n".join(p.name for p in paths)
+        # Crops and part size must be identical, otherwise old parts belong to another run.
+        crop_list = f"save_every={save_every}\n" + "\n".join(p.name for p in paths)
         list_file = checkpoint_dir / "crops.txt"
+        for leftover in checkpoint_dir.glob("tmp_*.npy"):  # half-saved part from a crash
+            leftover.unlink()
         if list_file.exists() and list_file.read_text() != crop_list:
             for old in checkpoint_dir.glob("part_*.npy"):
                 old.unlink()
@@ -135,11 +138,14 @@ def encode(
                     bar.update(len(batch))
                 parts[start] = np.concatenate(chunk)
                 if checkpoint_dir is not None:
-                    tmp = checkpoint_dir / f"part_{start:06d}.tmp.npy"
+                    tmp = checkpoint_dir / f"tmp_{start:06d}.npy"
                     np.save(tmp, parts[start])  # write, then rename: never a half-written part
                     tmp.replace(checkpoint_dir / f"part_{start:06d}.npy")
     bar.close()
-    return np.concatenate([parts[s] for s in sorted(parts)])
+    feats = np.concatenate([parts[s] for s in sorted(parts)])
+    if len(feats) != len(paths):  # every crop exactly once, in order
+        raise RuntimeError(f"{len(feats)} feature rows for {len(paths)} crops - delete {checkpoint_dir}")
+    return feats
 
 
 def main() -> None:
@@ -178,9 +184,8 @@ def main() -> None:
         feats = encode(name, paths, device, args.batch_size, ckpt, args.save_every)
         np.save(npy, feats)
         index.to_csv(idx, index=False)
-        for f in ckpt.glob("*"):  # finished: the parts are no longer needed
-            f.unlink()
-        ckpt.rmdir()
+        # Finished: the parts are no longer needed (ignore errors, e.g. OneDrive locking a file).
+        shutil.rmtree(ckpt, ignore_errors=True)
         print(f"Saved {feats.shape[0]} crops x {feats.shape[1]} numbers to {npy.relative_to(ROOT)}")
 
 

@@ -22,7 +22,7 @@ _Status updated 18 November 2026. The team plan and split live in [`NEXT_STEPS.m
 | 4. Shark gallery + founder identification (Gate A) | ✅ 4.1–4.5 done · Gate A passed (4 Nov) — D2 to be confirmed at team meeting (proposed: RQ2 scoped to 56 pitches) |
 | 5. Crop format, sampling, splits, labelling guide | ✅ Done — face crops (1.5× box) and wide crops (3×, head + shoulders) for all 16,792 founder faces; splits fixed; guide final |
 | 6. Expression labelling (Gate B) | ✅ Done — 7 rounds adjudicated, 2,088 six-class labels; four-class benchmark 2,054 faces (support 748 / val 500 / test 186 random + 620 targeted). **Frozen: tag `labels-v1`** (18 Nov) |
-| 7. CV experiments — RQ1 | ⏳ Scripts exist (CLIP features, zero-shot, Tip-Adapter, EmoNet); no saved features/predictions yet. Next: NEXT_STEPS Phase 1–3 |
+| 7. CV experiments — RQ1 | ⏳ Phase 1–2 done on validation (Cecilia, 18–19 Nov); all runs rescored with `evaluate.py` (20 Nov). **GATE drafted 20 Nov (§3 Step 7, "GATE"), team to confirm.** Next: Phase 3 (test, run once) |
 | 8. Funding analysis — RQ2 | ⏳ Plan pre-registered 20 Nov (§3 Step 8, draft — team to confirm); `scripts/rq2.py` tested on placeholder scores with shuffled outcomes. Needs the frozen model's scores on all founder faces |
 
 ### Git state
@@ -340,6 +340,62 @@ usable close-ups (Acton-type), review minutes per pitch. Decide D2 (Dataset B).
 5. Leakage demo: random frame split vs person-disjoint; error analysis by tag (talking, turned,
    occluded), blur, face size, multiple founders in frame.
 6. Freeze the selected model before Step 8.
+
+### GATE — RQ1 settings and downstream model (drafted 20 Nov 2026 by Cecilia, before any test face was scored)
+
+**Status: draft, the team must confirm it before Phase 3.** Every setting below was chosen on
+support or validation founders only. No test face has been scored. After confirmation, the test
+sets are run **once** with exactly these settings; any later change is listed under "Deviations".
+Validation scores: `scripts/rescore_validation.py` → `evaluate.py` →
+`data/results/eval/{headline,tip_adapter,linear_probe}/validation/summary.md`
+(500 faces, 18 founders; 95% CIs from 2,000 founder bootstrap samples).
+
+**Frozen settings**
+
+| Item | Setting | How it was chosen |
+|---|---|---|
+| Backbones | RN50 (Tip-Adapter's default) and ViT-B/16, both reported; ViT-B/16 is the main backbone | ViT-B/16 better on validation for every method |
+| Crop view | Face (1.5× box) is the main view; wide (3×) is reported in the appendix (RQ1 Part B) | Face better for every CLIP method (zero-shot ViT: 0.554 vs 0.479, Δ −7.5 [−11.5, −3.2]) |
+| Zero-shot prompts | RN50: `context_templates`; ViT-B/16: `talking_neutral+expanded+context` (`CHOSEN_RECIPE` in `clip_zeroshot.py`) | Rule fixed before running: best validation macro-F1 on the face view, keep "original" unless +0.01 |
+| Tip-Adapter K | 1, 4, 8, 16, 32 (10 support draws each, ≤ 2 faces per founder per class) and all (one class-balanced cache) | Plan (K = 32/all added 18 Nov) |
+| Tip-Adapter α, β | One pair per backbone × view × normalisation × K: `data/predictions/phase2/tip_selected.csv` (ViT face, no normalisation: α = 0.01 at every K) | Grid on validation, mean over the 10 draws |
+| Identity normalisation (extension) | Subtract the founder's mean CLIP feature, computed from their **unlabelled** faces; controls: random other founder's mean, global mean | Plan (agreed 18 Nov) |
+| Linear probe | L2 logistic regression with class weights on the same K draws; λ and zero-shot weight w per K, as saved in `data/predictions/phase2/preds_linear_probe_*.csv` (`lam`, `w_zeroshot`) | Grid on validation |
+| EmoNet | 8-class model, 8 → 4 class map, crop scale 1.5 | Crop-scale grid on validation |
+| Calibration | Per-class correction of the log-probabilities (`calibrate.py`) | Chosen on support faces only |
+| **Downstream model (for RQ2)** | **Combined model** (`fusion.py`, settings in `data/predictions/fusion_selected.json`): linear probe (ViT-B/16, face + wide features, identity-normalised, mirror-augmented, λ = 1) + zero-shot ViT-B/16 face + EmoNet, stacked by a logistic regression (λ = 0.01) with a per-class bias | Founder-grouped CV on support only (CV 0.615); validation checked once afterwards (0.627) |
+
+**Validation results at these settings** (macro-F1 [95% CI]; Δ vs zero-shot ViT-B/16 face in F1 points)
+
+| Method (face view) | Macro-F1 | Δ vs zero-shot ViT |
+|---|---|---|
+| Zero-shot ViT-B/16 | 0.554 [0.477, 0.605] | — |
+| Tip-Adapter ViT-B/16, any K | 0.554 | +0.0 (cache switched off: α = 0.01) |
+| Tip-Adapter ViT-B/16 + identity normalisation, K = all | 0.559 [0.485, 0.607] | +0.5 [−0.6, +1.9] |
+| Linear probe ViT-B/16 + identity normalisation, K = all | 0.529 [0.463, 0.580] | −2.5 [−7.6, +2.7] |
+| EmoNet | 0.515 [0.441, 0.566] | −3.9 [−11.8, +3.0] |
+| Zero-shot ViT-B/16 + EmoNet, calibrated | 0.626 [0.565, 0.672] | +7.2 [+0.2, +14.1] |
+| **Combined model (downstream)** | **0.627 [0.559, 0.680]** | **+7.3 [+1.2, +13.0]** |
+
+These validation numbers involve choices made on validation, so they are optimistic; the combined
+model is the exception (chosen on support only). Differences under ~0.02 are noise
+(47 negative and 54 surprised validation faces).
+
+**Phase 3 protocol (test, run once)**
+1. Produce test predictions for every method above at the frozen settings, in the shared format
+   (support = the 748 support faces; nothing refitted on validation or test).
+2. Alissa runs `evaluate.py --split test_random test_targeted` once on all of them; the random
+   (Round 1, 186 faces) and targeted (620 faces) sets are reported in separate tables, with CIs.
+3. Cecilia: K-curve plot, ablation tables, extension vs its controls, probe vs Tip-Adapter.
+4. The downstream model's scores for all founder faces (`data/predictions/fusion_selected.csv`,
+   already computed) go to Alissa for RQ2 (Step 8).
+
+**Deviations from the proposal** (one sentence each in the paper)
+- Tip-Adapter K extended to 32 and all (18 Nov).
+- Class-balanced Tip-Adapter cache: without it K = all predicts only "neutral" (identical to the paper for K = 1–32).
+- Wider α/β grid than the paper's defaults (faces all look alike to CLIP).
+- Prompts tuned on validation founders (allowed by Step 7.1).
+- Added: identity normalisation + 2 controls, linear probe, calibration, combined model chosen by founder-grouped CV on support; face vs wide crop.
 
 ### Step 8 — Funding analysis (RQ2, exploratory)
 1. **Before scoring anything:** record D1 (window) and the exact feature list and covariates

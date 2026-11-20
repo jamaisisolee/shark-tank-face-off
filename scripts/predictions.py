@@ -60,6 +60,11 @@ def load_predictions(paths) -> pd.DataFrame:
         bad = set(d["pred"]) - set(CLASSES)
         if bad:
             raise SystemExit(f"{p}: unknown classes in pred: {sorted(bad)}")
+        # Optional `norm` column (identity normalisation, Cecilia's Phase 2 files): keep the
+        # runs apart by adding the norm to the method name, e.g. tip_adapter+founder.
+        if "norm" in d.columns:
+            norm = d["norm"].fillna("none").astype(str)
+            d["method"] = np.where(norm == "none", d["method"], d["method"] + "+" + norm)
         frames.append(d[PRED_COLUMNS])
     if not frames:
         raise SystemExit("no prediction files given")

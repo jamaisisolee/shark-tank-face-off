@@ -23,7 +23,7 @@ _Status updated 18 November 2026. The team plan and split live in [`NEXT_STEPS.m
 | 5. Crop format, sampling, splits, labelling guide | ✅ Done — face crops (1.5× box) and wide crops (3×, head + shoulders) for all 16,792 founder faces; splits fixed; guide final |
 | 6. Expression labelling (Gate B) | ✅ Done — 7 rounds adjudicated, 2,088 six-class labels; four-class benchmark 2,054 faces (support 748 / val 500 / test 186 random + 620 targeted). **Frozen: tag `labels-v1`** (18 Nov) |
 | 7. CV experiments — RQ1 | ⏳ Scripts exist (CLIP features, zero-shot, Tip-Adapter, EmoNet); no saved features/predictions yet. Next: NEXT_STEPS Phase 1–3 |
-| 8. Funding analysis — RQ2 | ⏳ RQ2 plan to be written before any funding result (NEXT_STEPS Phase 1, Alissa); metadata joins all 56 pitches |
+| 8. Funding analysis — RQ2 | ⏳ Plan pre-registered 20 Nov (§3 Step 8, draft — team to confirm); `scripts/rq2.py` tested on placeholder scores with shuffled outcomes. Needs the frozen model's scores on all founder faces |
 
 ### Git state
 - Work merges to `main` through PRs from `jan-data-prep` (latest: #14, 18 Nov).
@@ -354,6 +354,35 @@ usable close-ups (Acton-type), review minutes per pitch. Decide D2 (Dataset B).
    expression features). Regularised logistic regression, season-aware CV; ROC-AUC, PR-AUC,
    Brier, with CIs. Outcomes: `Got Deal` and "≥ 1 offer" (`deal` + `offer_declined`).
 5. Report as exploratory (n = 56, unless D2 expands it); no causal claims.
+
+### RQ2 analysis plan (pre-registration) — written 20 Nov 2026, before any funding result
+
+Drafted for Alissa (owner) while she was away; **the team must confirm it before RQ2 is run on
+real scores.** At the time of writing nobody has looked at any relationship between expressions
+(or business covariates) and outcomes; only column names, missing values and season counts were
+checked. Any later change to this plan is listed under "Deviations" with its reason.
+Code: `scripts/rq2.py` (tested only with placeholder scores **and shuffled outcomes**).
+
+| Item | Decision |
+|---|---|
+| Unit of analysis | Pitch, n = 56 (D2). |
+| Scoring model | The frozen downstream model chosen at the GATE, face view; one probability per class per face. |
+| Faces used | Founder faces (`founder_faces.parquet`) with `good_quality`; the 748 labelled **support** faces are left out (the model was fitted on them). |
+| Window (D1) | Primary: `presentation` + `qa`. Robustness: `presentation` only. `post_decision` faces are never used. |
+| Aggregation | Face → shot (mean class probabilities over the faces in a shot) → founder (mean over shots) → pitch (mean over founders). Shots, not frames, so long close-ups do not dominate. |
+| Minimum data | A founder needs ≥ 10 distinct shots in the window; a pitch needs ≥ 1 such founder. Primary window: all 90 founders qualify (min 15 shots). Presentation-only: founders below 10 shots are dropped; pitches left without a founder are dropped from that robustness run (count reported). Screen time (shots per founder) is reported as a diagnostic, never a predictor. |
+| Outcomes | Primary: `Got Deal` (metadata; agrees with `onscreen_outcome` for all 56). Secondary: ≥ 1 offer (`onscreen_outcome` ∈ {`deal`, `offer_declined`}). |
+| M0 business baseline | log(`Original Ask Amount`), `Original Offered Equity`, team size (`n_founders`), any female founder (`Pitchers Gender` ∈ {Female, Mixed Team}; a known confounder of smiling). Not used: valuation (redundant with ask and equity), industry (12 levels, too many for n = 56), average age (missing for 55 / 56), anything decided after the pitch. |
+| M1 smile baseline | M0 + mean P(happy). |
+| M2 multi-expression | M1 + mean P(surprised) + mean P(negative). Neutral is the reference category (the four probabilities sum to 1), so no extra features are tried. |
+| Model | L2-regularised logistic regression, C = 1.0 fixed in advance (no tuning: too few pitches for nested CV); features standardised using the training folds only. |
+| Cross-validation | Season-aware: leave one season out, seasons 8 and 9 merged (4 pitches each) → 5 folds (S4 16, S5 12, S6 8, S7 12, S8+9 8 pitches). Out-of-fold probabilities pooled over folds. |
+| Metrics | ROC-AUC (primary), PR-AUC (average precision) with the outcome prevalence shown, Brier score. 95% CIs from 2,000 bootstrap samples of pitches on the pooled out-of-fold predictions; ΔAUC for M1 − M0 and M2 − M1 from the same (paired) samples. |
+| Optional comparison | M2 with EmoNet-derived features instead of the frozen model (same feature definitions). |
+| Support-founder caveat | 45 of 90 founders are support founders: the model has seen labelled faces of them. Their labelled faces are left out (above) and the caveat is stated in the paper. |
+| Reporting | One table (M0 / M1 / M2 × the two outcomes, primary window), labelled exploratory (n = 56); robustness rows in the appendix. No causal claims; no claim of reliable predictive improvement unless the ΔAUC CI excludes 0, and even then described as exploratory. |
+
+**Deviations:** none yet.
 
 ### After Step 8
 - Report: method, data pipeline (this file + walkthrough), results, limitations (perceived vs

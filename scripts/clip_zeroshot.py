@@ -9,13 +9,15 @@ Prompts were fixed BEFORE looking at any results:
     the same emotions EmoNet's "negative" is built from)
   - every word goes into several sentence templates, and we average them (as in the CLIP paper)
 
-Needs the features from scripts/clip_features.py.
-Writes data/predictions/clip_zeroshot_<model>.csv (all crops) and prints the
-VALIDATION scores (same 122 adjudicated faces as EmoNet). Test faces are never scored.
+Needs the features from scripts/clip_features.py (for the chosen --view).
+Writes data/predictions/clip_zeroshot_<model>_<view>.csv (all crops) in the team's
+predictions format, and prints the VALIDATION scores. Test faces are never scored.
 
 Usage (from the repository root):
-    uv run scripts/clip_zeroshot.py
+    uv run scripts/clip_zeroshot.py                 # face crops
+    uv run scripts/clip_zeroshot.py --view wide     # wide crops
 """
+import argparse
 import sys
 from pathlib import Path
 
@@ -25,7 +27,7 @@ import pandas as pd
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # so we can import our own scripts
-from clip_features import MODELS, OUT_DIR, ROOT, load_model  # noqa: E402
+from clip_features import MODELS, ROOT, VIEWS, load_features, load_model  # noqa: E402
 
 VALIDATION = ROOT / "annotations" / "four_class" / "validation.csv"
 PRED_DIR = ROOT / "data" / "predictions"
@@ -48,7 +50,7 @@ TEMPLATES = [
 
 def text_features(model_name: str) -> np.ndarray:
     """One feature vector per class: the average of all its sentences (4 x feature size)."""
-    model, _ = load_model(model_name, "cpu")
+    model, _ = load_model(model_name, "cpu")  # only 4 x 15 sentences, the CPU is fast enough
     tokenizer = open_clip.get_tokenizer(model_name)
     out = []
     with torch.no_grad():
@@ -76,32 +78,55 @@ def scores(true: pd.Series, pred: pd.Series) -> dict[str, float]:
     }
 
 
+def predictions_table(face_ids, probs, view, method, backbone, k, seed) -> pd.DataFrame:
+    """The team's shared predictions format (NEXT_STEPS.md, Phase 0):
+    face_id, view, method, backbone, K, seed, p_neutral, p_happy, p_surprised, p_negative, pred
+    """
+    pred = pd.DataFrame(
+        {
+            "face_id": list(face_ids),
+            "view": view,
+            "method": method,
+            "backbone": backbone,
+            "K": k,
+            "seed": seed,
+        }
+    )
+    for i, c in enumerate(OUR_CLASSES):
+        pred[f"p_{c}"] = probs[:, i]
+    pred["pred"] = [OUR_CLASSES[i] for i in probs.argmax(axis=1)]
+    return pred
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--view", choices=VIEWS, default="face", help="which crop features to use")
+    parser.add_argument("--models", nargs="+", default=MODELS, choices=MODELS)
+    args = parser.parse_args()
+
     val = pd.read_csv(VALIDATION)
     val = val[val["label_source"] == "adjudicated"]  # two-annotator labels only
     PRED_DIR.mkdir(parents=True, exist_ok=True)
 
     rows = []
-    for name in MODELS:
-        img = np.load(OUT_DIR / f"clip_{name}.npy")  # crops x feature size, from clip_features.py
-        index = pd.read_csv(OUT_DIR / f"clip_{name}_index.csv")
+    for name in args.models:
+        img, row_of = load_features(name, args.view)  # from clip_features.py
         txt = text_features(name)  # 4 x feature size
 
         # Similarity of every face to every class; x100 is CLIP's own scale before softmax.
         logits = 100 * img @ txt.T
         probs = torch.softmax(torch.from_numpy(logits), dim=1).numpy()
 
-        pred = pd.DataFrame({"face_id": index["face_id"]})
-        for i, c in enumerate(OUR_CLASSES):
-            pred[f"p_{c}"] = probs[:, i]
-        pred["pred"] = [OUR_CLASSES[i] for i in probs.argmax(axis=1)]
-        out = PRED_DIR / f"clip_zeroshot_{name}.csv"
+        pred = predictions_table(row_of.index, probs, args.view, "zeroshot", name, 0, 0)
+        out = PRED_DIR / f"clip_zeroshot_{name}_{args.view}.csv"
         pred.to_csv(out, index=False)
         print(f"Saved {len(pred)} rows to {out.relative_to(ROOT)}")
 
-        df = val.merge(pred, on="face_id")
+        df = val.merge(pred[["face_id", "pred"]], on="face_id")
+        if len(df) < len(val):
+            print(f"  Note: only {len(df)} of {len(val)} validation faces have features.")
         rows.append({"model": name, "n_faces": len(df), **scores(df["label"], df["pred"])})
-        print(f"\nConfusion matrix, {name} (rows = true, columns = predicted):")
+        print(f"\nConfusion matrix, {name}, {args.view} view (rows = true, columns = predicted):")
         print(
             pd.crosstab(df["label"], df["pred"]).reindex(
                 index=OUR_CLASSES, columns=OUR_CLASSES, fill_value=0
@@ -109,7 +134,7 @@ def main() -> None:
         )
         print()
 
-    print("Validation scores (EmoNet for comparison: accuracy 0.59, macro-F1 0.49):")
+    print(f"Validation scores, {args.view} view:")
     print(pd.DataFrame(rows).round(2).to_string(index=False))
 
 

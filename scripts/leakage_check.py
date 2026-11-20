@@ -28,10 +28,10 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from clip_tip_adapter import MAX_PER_FOUNDER, draw_support, tip_logits  # noqa: E402
+from clip_tip_adapter import MAX_PER_FOUNDER, cache_values, draw_support, tip_logits  # noqa: E402
+from linear_probe import fit_logreg  # noqa: E402
 from predictions import CLASSES, ROOT, macro_f1, to_md  # noqa: E402
 
 FOUR = ROOT / "annotations" / "four_class"
@@ -67,7 +67,15 @@ def load_features(model, view, faces):
             missing = set(faces["face_id"]) - set(row_of.index)
             if missing:
                 raise SystemExit(f"{len(missing)} faces have no {name} features")
-            return {f: feats[row_of[f]] for f in faces["face_id"]}
+            # The probe uses standardised features, as in linear_probe.py: mean and SD from
+            # every face that is not validation or test (no labels used), same for both splits.
+            val_test = set(pd.read_csv(FOUR / "validation.csv")["face_id"]) | set(
+                pd.concat([pd.read_csv(FOUR / f) for f in ("test_round1_random.csv", "test_targeted.csv")])["face_id"])
+            fit = row_of[~row_of.index.isin(val_test)].to_numpy()
+            mu, sd = feats[fit].mean(axis=0), feats[fit].std(axis=0) + 1e-6
+            raw = {f: feats[row_of[f]] for f in faces["face_id"]}
+            std = {f: (feats[row_of[f]] - mu) / sd for f in faces["face_id"]}
+            return raw, std
     raise SystemExit(f"no features for {model} / {view} in {FEATURES.relative_to(ROOT)}; "
                      "run scripts/clip_features.py first, or use --synthetic")
 
@@ -90,35 +98,22 @@ def synthetic_features(faces, dim=64, seed=0):
 
 
 # ---------------------------------------------------------------- methods
-def fit_probe(X, y, weight_decay=1e-3, steps=200):
-    """Class-weighted multinomial logistic regression (L-BFGS). Replace with the team's
-    linear probe once it exists, so the settings match the main results."""
-    X, y = torch.tensor(X, dtype=torch.float64), torch.tensor(y)
-    counts = torch.bincount(y, minlength=len(CLASSES)).clamp(min=1).double()
-    w = len(y) / (len(CLASSES) * counts)
-    W = torch.zeros(X.shape[1], len(CLASSES), dtype=torch.float64, requires_grad=True)
-    b = torch.zeros(len(CLASSES), dtype=torch.float64, requires_grad=True)
-    opt = torch.optim.LBFGS([W, b], max_iter=steps, line_search_fn="strong_wolfe")
-
-    def closure():
-        opt.zero_grad()
-        loss = torch.nn.functional.cross_entropy(X @ W + b, y, weight=w) + weight_decay * (W ** 2).sum()
-        loss.backward()
-        return loss
-
-    opt.step(closure)
-    return lambda Q: (torch.tensor(Q, dtype=torch.float64) @ W + b).detach().numpy()
-
-
-def run_once(method, support, evalset, feats, zs_eval, k, alpha, beta, seed):
+# Both methods use Cecilia's code (clip_tip_adapter.py, linear_probe.py), so the numbers
+# are directly comparable with the main results: class-balanced cache values for
+# Tip-Adapter, and the probe alone (no zero-shot mix), class-weighted only for K = all.
+def run_once(method, support, evalset, feats, probe_feats, zs_eval, k, alpha, beta, lam, seed):
     cache = support if k == "all" else draw_support(support, int(k), seed)
     keys = np.stack([feats[f] for f in cache["face_id"]])
     labels = cache["label"].map(CLASSES.index).to_numpy()
+    if method == "linear_probe":
+        feats = probe_feats
+        keys = np.stack([feats[f] for f in cache["face_id"]])
     q = np.stack([feats[f] for f in evalset["face_id"]])
     if method == "tip_adapter":
-        logits = tip_logits(q, keys, np.eye(len(CLASSES))[labels], zs_eval(evalset), alpha, beta)
+        logits = tip_logits(q, keys, cache_values(cache["label"]), zs_eval(evalset), alpha, beta)
     else:
-        logits = fit_probe(keys, labels)(q)
+        W, b = fit_logreg(keys, labels, lam, balanced=(k == "all"))
+        logits = q @ W + b
     pred = [CLASSES[i] for i in logits.argmax(axis=1)]
     shared = evalset["founder_id"].isin(set(cache["founder_id"])).mean()
     return macro_f1(evalset["label"], pred), shared, len(cache)
@@ -132,6 +127,7 @@ def main():
     ap.add_argument("--K", default="16", help="faces per class in the cache, or 'all'")
     ap.add_argument("--alpha", type=float, default=1.0)
     ap.add_argument("--beta", type=float, default=5.5)
+    ap.add_argument("--lam", type=float, default=0.1, help="probe L2 strength (Cecilia's best at K = 16 and all)")
     ap.add_argument("--seeds", type=int, default=10)
     ap.add_argument("--methods", nargs="+", default=["tip_adapter", "linear_probe"],
                     choices=["tip_adapter", "linear_probe"])
@@ -141,12 +137,12 @@ def main():
     sup, val = load_faces()
     faces = pd.concat([sup, val], ignore_index=True)
     if args.synthetic:
-        feats = synthetic_features(faces)
+        feats = probe_feats = synthetic_features(faces)
         zs_eval = lambda e: np.zeros((len(e), len(CLASSES)))  # noqa: E731  no text model
         run = f"SYNTHETIC_K{args.K}"
     else:
         from clip_zeroshot import text_features
-        feats = load_features(args.model, args.view, faces)
+        feats, probe_feats = load_features(args.model, args.view, faces)
         txt = text_features(args.model)
         zs_eval = lambda e: 100 * np.stack([feats[f] for f in e["face_id"]]) @ txt.T  # noqa: E731
         run = f"{args.model}_{args.view}_K{args.K}_a{args.alpha:g}_b{args.beta:g}"
@@ -156,7 +152,7 @@ def main():
         splits = {"person_disjoint": (sup, val), "random": random_split(sup, val, seed)}
         for split, (s, e) in splits.items():
             for m in args.methods:
-                f1, shared, n_cache = run_once(m, s, e, feats, zs_eval, args.K, args.alpha, args.beta, seed)
+                f1, shared, n_cache = run_once(m, s, e, feats, probe_feats, zs_eval, args.K, args.alpha, args.beta, args.lam, seed)
                 rows.append({"method": m, "split": split, "seed": seed, "macro_F1": f1,
                              "eval_faces_with_founder_in_cache": shared, "cache_size": n_cache})
     d = pd.DataFrame(rows)
@@ -176,7 +172,7 @@ def main():
             "cache size": int(g["cache_size"].iloc[0]),
         })
     note = (f"K = {args.K} per class (max {MAX_PER_FOUNDER} per founder per class unless K = all), "
-            f"alpha = {args.alpha:g}, beta = {args.beta:g}, {args.seeds} seeds, "
+            f"Tip-Adapter alpha = {args.alpha:g}, beta = {args.beta:g}; probe lam = {args.lam:g}; {args.seeds} seeds, "
             f"{args.model} {args.view} features. Evaluated on the 500 validation-sized set; "
             "test faces are never used.")
     if args.synthetic:

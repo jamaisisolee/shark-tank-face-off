@@ -45,6 +45,9 @@ VIEWS = list(CROPS_DIRS)
 OUT_DIR = ROOT / "data" / "features"
 
 MODELS = ["RN50", "ViT-B-16"]  # open_clip names; both with pretrained="openai"
+# Optional larger backbone, tried after the GATE (deviation, 20 Nov): only run when asked for
+# with --models, so the default runs of every other script are unchanged.
+EXTRA_MODELS = ["ViT-L-14"]
 
 
 def pick_device() -> str:
@@ -163,7 +166,7 @@ def main() -> None:
     parser.add_argument("--view", choices=VIEWS, default="face", help="which crops to encode")
     parser.add_argument("--limit", type=int, default=None, help="only the first N crops (testing)")
     parser.add_argument("--batch-size", type=int, default=32)
-    parser.add_argument("--models", nargs="+", default=MODELS, choices=MODELS)
+    parser.add_argument("--models", nargs="+", default=MODELS, choices=MODELS + EXTRA_MODELS)
     parser.add_argument(
         "--save-every", type=int, default=1024, help="save progress every N crops (resume point)"
     )

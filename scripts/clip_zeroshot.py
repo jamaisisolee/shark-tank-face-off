@@ -81,7 +81,9 @@ PROMPT_RECIPES = {
 }
 # Chosen in Phase 2 on validation founders (scripts/prompt_tuning.py, 19 Nov):
 # rule fixed before running = best validation macro-F1 on the face view, keep "original" unless +0.01.
-CHOSEN_RECIPE = {"RN50": "context_templates", "ViT-B-16": "talking_neutral+expanded+context"}
+CHOSEN_RECIPE = {"RN50": "context_templates", "ViT-B-16": "talking_neutral+expanded+context",
+                 # post-GATE test (20 Nov), same rule: prompt_tuning.py --models ViT-L-14 --tag _vitl
+                 "ViT-L-14": "context_templates"}
 
 
 def text_features(model_name: str, recipe: str | None = None) -> np.ndarray:

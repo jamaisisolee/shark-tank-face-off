@@ -17,6 +17,7 @@ Output: data/predictions/prompt_tuning_validation.csv (+ printed confusion matri
 Usage (from the repository root):
     uv run scripts/prompt_tuning.py
 """
+import argparse
 import sys
 from pathlib import Path
 
@@ -24,7 +25,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # so we can import our own scripts
-from clip_features import MODELS, ROOT, VIEWS, load_features  # noqa: E402
+from clip_features import EXTRA_MODELS, MODELS, ROOT, VIEWS, load_features  # noqa: E402
 from clip_zeroshot import OUR_CLASSES, PROMPT_RECIPES, VALIDATION, scores, text_features  # noqa: E402
 
 SUPPORT = ROOT / "annotations" / "four_class" / "support_pool.csv"
@@ -32,9 +33,13 @@ MIN_GAIN = 0.01  # a recipe must beat "original" by more than this to be chosen
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--models", nargs="+", default=MODELS, choices=MODELS + EXTRA_MODELS)
+    parser.add_argument("--tag", default="", help="suffix for the output file (post-GATE runs)")
+    args = parser.parse_args()
     val, sup = pd.read_csv(VALIDATION), pd.read_csv(SUPPORT)
     rows, preds = [], {}
-    for backbone in MODELS:
+    for backbone in args.models:
         txt = {r: text_features(backbone, r) for r in PROMPT_RECIPES}
         for view in VIEWS:
             feats, row_of = load_features(backbone, view)
@@ -53,9 +58,9 @@ def main() -> None:
             print(f"{backbone} {view}: done", flush=True)
 
     tab = pd.DataFrame(rows)
-    out = ROOT / "data" / "predictions" / "prompt_tuning_validation.csv"
+    out = ROOT / "data" / "predictions" / f"prompt_tuning_validation{args.tag}.csv"
     tab.to_csv(out, index=False)
-    for backbone in MODELS:
+    for backbone in args.models:
         for view in VIEWS:
             t = tab[(tab.backbone == backbone) & (tab.view == view)].sort_values("val_macro_F1", ascending=False)
             print(f"\n=== {backbone}, {view} view ===")
@@ -63,7 +68,7 @@ def main() -> None:
 
     print("\n=== CHOICE (rule: best validation macro-F1 on the face view; keep 'original' unless +0.01) ===")
     val_true = val["label"].reset_index(drop=True)
-    for backbone in MODELS:
+    for backbone in args.models:
         t = tab[(tab.backbone == backbone) & (tab.view == "face")].set_index("recipe")
         best = t["val_macro_F1"].idxmax()
         chosen = best if t.loc[best, "val_macro_F1"] > t.loc["original", "val_macro_F1"] + MIN_GAIN else "original"

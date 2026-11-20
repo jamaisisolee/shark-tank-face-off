@@ -22,7 +22,7 @@ _Status updated 18 November 2026. The team plan and split live in [`NEXT_STEPS.m
 | 4. Shark gallery + founder identification (Gate A) | ✅ 4.1–4.5 done · Gate A passed (4 Nov) — D2 to be confirmed at team meeting (proposed: RQ2 scoped to 56 pitches) |
 | 5. Crop format, sampling, splits, labelling guide | ✅ Done — face crops (1.5× box) and wide crops (3×, head + shoulders) for all 16,792 founder faces; splits fixed; guide final |
 | 6. Expression labelling (Gate B) | ✅ Done — 7 rounds adjudicated, 2,088 six-class labels; four-class benchmark 2,054 faces (support 748 / val 500 / test 186 random + 620 targeted). **Frozen: tag `labels-v1`** (18 Nov) |
-| 7. CV experiments — RQ1 | ⏳ Phase 1–2 done on validation (Cecilia, 18–19 Nov); all runs rescored with `evaluate.py` (20 Nov). **GATE drafted 20 Nov (§3 Step 7, "GATE"), team to confirm.** Next: Phase 3 (test, run once) |
+| 7. CV experiments — RQ1 | ⏳ Phase 1–2 done on validation (Cecilia, 18–19 Nov); all runs rescored with `evaluate.py` (20 Nov). **GATE confirmed 20 Nov.** Phase 3: test predictions for Tip-Adapter and the probe written (`phase3_test_predictions.py`, not scored yet); next: Alissa runs evaluate.py once on test |
 | 8. Funding analysis — RQ2 | ⏳ Plan pre-registered 20 Nov (§3 Step 8, draft — team to confirm); `scripts/rq2.py` tested on placeholder scores with shuffled outcomes. Needs the frozen model's scores on all founder faces |
 
 ### Git state
@@ -343,7 +343,7 @@ usable close-ups (Acton-type), review minutes per pitch. Decide D2 (Dataset B).
 
 ### GATE — RQ1 settings and downstream model (drafted 20 Nov 2026 by Cecilia, before any test face was scored)
 
-**Status: draft, the team must confirm it before Phase 3.** Every setting below was chosen on
+**Status: confirmed by the team on 20 Nov 2026.** Every setting below was chosen on
 support or validation founders only. No test face has been scored. After confirmation, the test
 sets are run **once** with exactly these settings; any later change is listed under "Deviations".
 Validation scores: `scripts/rescore_validation.py` → `evaluate.py` →
@@ -396,6 +396,8 @@ model is the exception (chosen on support only). Differences under ~0.02 are noi
 - Wider α/β grid than the paper's defaults (faces all look alike to CLIP).
 - Prompts tuned on validation founders (allowed by Step 7.1).
 - Added: identity normalisation + 2 controls, linear probe, calibration, combined model chosen by founder-grouped CV on support; face vs wide crop.
+- After the GATE (20 Nov), tried and rejected: ViT-L/14 backbone. Rule fixed before the results: adopt only if the combined model's support CV beats 0.615 by > 0.01. Result 0.618 (validation 0.624 vs 0.627), so not adopted; reported in the appendix.
+- After the GATE (20 Nov), proposed, team to decide: the frozen combined model refitted on support + validation (`fusion_refit.py`, same settings, nothing re-selected), reported on test next to the frozen model and possibly used for RQ2.
 
 ### Step 8 — Funding analysis (RQ2, exploratory)
 1. **Before scoring anything:** record D1 (window) and the exact feature list and covariates

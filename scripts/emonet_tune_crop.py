@@ -42,15 +42,16 @@ def main() -> None:
     print(f"{len(val)} validation faces from {val['founder_id'].nunique()} founders")
     print(val["label"].value_counts().to_string(), "\n")
 
-    net = ep.load_model("cpu")
+    device = ep.pick_device()
+    net = ep.load_model(device)
     paths = [ep.ROOT / p for p in val["path"]]
     rows = []
     for scale in SCALES:
         probs = []
         with torch.no_grad():
             for i in range(0, len(paths), 16):
-                x = torch.stack([ep.prepare(p, scale) for p in paths[i : i + 16]])
-                probs.append(torch.softmax(net(x)["expression"], dim=1).numpy())
+                x = torch.stack([ep.prepare(p, scale) for p in paths[i : i + 16]]).to(device)
+                probs.append(torch.softmax(net(x)["expression"], dim=1).cpu().numpy())
         pred8 = pd.DataFrame(np.concatenate(probs), columns=[f"p_{c}" for c in ep.CLASSES])
         pred8["face_id"] = val["face_id"]
         pred = map_to_four(pred8)["pred"]
@@ -66,7 +67,13 @@ def main() -> None:
         )
         print(f"  crop_scale {scale}: done")
 
-    print("\n" + pd.DataFrame(rows).round(2).to_string(index=False))
+    res = pd.DataFrame(rows)
+    print("\n" + res.round(3).to_string(index=False))
+    out = ep.ROOT / "data" / "predictions" / "emonet_crop_scale_validation.csv"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    res.to_csv(out, index=False)
+    best = res.loc[res["macro_F1"].idxmax(), "crop_scale"]
+    print(f"\nBEST_SCALE={best}  (highest validation macro-F1; saved table to {out.relative_to(ep.ROOT)})")
 
 
 if __name__ == "__main__":

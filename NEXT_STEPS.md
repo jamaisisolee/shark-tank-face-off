@@ -43,9 +43,9 @@ Not planned: smoothing predictions within a shot (optional second extension in T
 4. Smoke test with `--limit`. Then run CLIP features for RN50 and ViT-B/16 on both views, and EmoNet on the face view only.
 
 **Jan**
-1. Leakage-check code (H1c): a random face split, where the same founder can appear in both training and test, vs the person-disjoint split, using the same method and settings.
-2. Error-analysis code: results broken down by the talking, turned, and occluded tags, blur, and face size. Face-grid figure code showing the true label and each model's prediction.
-3. Founder-identification error rate for the report (Gate A: about 6 of 128 person rows changed, about 5%).
+1. Leakage-check code (H1c): a random face split, where the same founder can appear in both training and test, vs the person-disjoint split, using the same method and settings. Models: Tip-Adapter at the GATE settings (main) and the linear probe; zero-shot CLIP and EmoNet never see our labelled faces, so leakage cannot affect them.
+2. Error-analysis code: results broken down by the talking, turned, and occluded tags, blur, and face size. Face-grid figure code showing the true label and each model's prediction. Models for both: zero-shot CLIP, Tip-Adapter (chosen K), Tip-Adapter + identity normalisation, EmoNet; linear probe optional.
+3. ✅ Founder-identification error rate for the report: 6 of 128 person rows changed (4.7%), recount confirmed 18 Nov.
 4. Pipeline figure: episode → frames → faces → founders → crops → labels → models (+ extension) → funding.
 
 **Alissa**

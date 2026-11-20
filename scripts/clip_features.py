@@ -8,15 +8,25 @@ Two CLIP models, both the original OpenAI weights:
     RN50      -> 1024 numbers per face (Tip-Adapter's default backbone)
     ViT-B-16  ->  512 numbers per face
 
-Output, for each model:
-    data/features/clip_<model>.npy        one row per crop (features, length 1)
-    data/features/clip_<model>_index.csv  which face_id is on which row
+Two crop views of the SAME faces (same face_id, same file names):
+    face  -> data/crops/       square 1.5x the detected face box (face + a little context)
+    wide  -> data/crops_wide/  3x the box, shifted down (head, shoulders, upper chest)
+
+Output, for each model and view:
+    data/features/clip_<model>_<view>.npy        one row per crop (features, length 1)
+    data/features/clip_<model>_<view>_index.csv  which face_id is on which row
+
+Saves as it goes: progress is written every 1024 crops to data/features/checkpoints/. If a run
+is stopped, start the same command again and it continues where it stopped. Runs that are
+already complete are skipped.
 
 Usage (from the repository root):
-    uv run scripts/clip_features.py --limit 5     # quick test on 5 crops
-    uv run scripts/clip_features.py               # every crop in data/crops
+    uv run scripts/clip_features.py --limit 5               # quick test on 5 face crops
+    uv run scripts/clip_features.py --view face             # every face crop, both models
+    uv run scripts/clip_features.py --view wide             # every wide crop, both models
 """
 import argparse
+import shutil
 from pathlib import Path
 
 import numpy as np
@@ -24,12 +34,47 @@ import open_clip
 import pandas as pd
 import torch
 from PIL import Image
+from tqdm.auto import tqdm
 
 ROOT = Path(__file__).resolve().parent.parent  # the repository folder
-CROPS_DIR = ROOT / "data" / "crops"
+CROPS_DIRS = {
+    "face": ROOT / "data" / "crops",
+    "wide": ROOT / "data" / "crops_wide",
+}
+VIEWS = list(CROPS_DIRS)
 OUT_DIR = ROOT / "data" / "features"
 
 MODELS = ["RN50", "ViT-B-16"]  # open_clip names; both with pretrained="openai"
+
+
+def pick_device() -> str:
+    """Fastest available hardware: NVIDIA GPU (cuda), Apple-silicon GPU (mps), else the CPU."""
+    if torch.cuda.is_available():
+        return "cuda"
+    if torch.backends.mps.is_available():
+        return "mps"
+    return "cpu"
+
+
+TTAS = ["none", "flip"]  # test-time augmentation: "flip" = average of the crop and its mirror
+
+
+def feature_files(model_name: str, view: str, tta: str = "none") -> tuple[Path, Path]:
+    """Where the features and their index live for one model + view (+ augmentation)."""
+    stem = f"clip_{model_name}_{view}" + ("" if tta == "none" else f"_{tta}")
+    return OUT_DIR / f"{stem}.npy", OUT_DIR / f"{stem}_index.csv"
+
+
+def load_features(model_name: str, view: str, tta: str = "none") -> tuple[np.ndarray, pd.Series]:
+    """Saved features + a lookup face_id -> row number (made by this script)."""
+    npy, idx = feature_files(model_name, view, tta)
+    if not npy.exists():
+        raise SystemExit(
+            f"Missing {npy.relative_to(ROOT)}. Run first:\n"
+            f"    uv run scripts/clip_features.py --view {view} --models {model_name} --tta {tta}"
+        )
+    row_of = pd.read_csv(idx).set_index("face_id")["row"]
+    return np.load(npy), row_of
 
 
 def load_model(model_name: str, device: str):
@@ -44,34 +89,93 @@ def load_model(model_name: str, device: str):
     return model, preprocess
 
 
-def encode(model_name: str, paths: list[Path], device: str, batch_size: int) -> np.ndarray:
-    """Run one CLIP model on all crops and return a (number of crops x feature size) array."""
-    model, preprocess = load_model(model_name, device)
+def encode(
+    model_name: str,
+    paths: list[Path],
+    device: str,
+    batch_size: int,
+    checkpoint_dir: Path | None = None,
+    save_every: int = 1024,
+    tta: str = "none",
+) -> np.ndarray:
+    """Run one CLIP model on all crops and return a (number of crops x feature size) array.
 
-    chunks = []
-    with torch.no_grad():  # no training, so no gradients needed (faster, less memory)
-        for i in range(0, len(paths), batch_size):
-            batch = paths[i : i + batch_size]
-            # preprocess = CLIP's own resize to 224 px + colour normalisation
-            x = torch.stack([preprocess(Image.open(p).convert("RGB")) for p in batch]).to(device)
-            f = model.encode_image(x)
-            f = f / f.norm(dim=-1, keepdim=True)  # length 1, so similarity = simple dot product
-            chunks.append(f.cpu().numpy().astype(np.float32))
-            print(f"  {model_name}: {min(i + batch_size, len(paths))}/{len(paths)}", end="\r")
-    print()
-    return np.concatenate(chunks)
+    Saves as it goes: every `save_every` crops, the finished part is written to
+    `checkpoint_dir` as part_<first row>.npy. If the run is stopped and started again with
+    the same crops, finished parts are loaded and only the missing crops are computed.
+    """
+    parts: dict[int, np.ndarray] = {}
+    if checkpoint_dir is not None:
+        checkpoint_dir.mkdir(parents=True, exist_ok=True)
+        # Crops and part size must be identical, otherwise old parts belong to another run.
+        crop_list = f"save_every={save_every}\n" + "\n".join(p.name for p in paths)
+        list_file = checkpoint_dir / "crops.txt"
+        for leftover in checkpoint_dir.glob("tmp_*.npy"):  # half-saved part from a crash
+            leftover.unlink()
+        if list_file.exists() and list_file.read_text() != crop_list:
+            for old in checkpoint_dir.glob("part_*.npy"):
+                old.unlink()
+        list_file.write_text(crop_list)
+        for f in checkpoint_dir.glob("part_*.npy"):
+            parts[int(f.stem.split("_")[1])] = np.load(f)
+    done = sum(len(a) for a in parts.values())
+
+    # Progress bar: crops done, crops per second, time left (a live bar in Colab / Jupyter too)
+    bar = tqdm(total=len(paths), initial=done, desc=model_name, unit="crop")
+    if done:
+        bar.write(f"  {model_name}: resuming, {done}/{len(paths)} crops already saved")
+    if done < len(paths):
+        model, preprocess = load_model(model_name, device)
+        with torch.no_grad():  # no training, so no gradients needed (faster, less memory)
+            for start in range(0, len(paths), save_every):
+                if start in parts:
+                    continue  # this part was saved in an earlier run
+                chunk = []
+                part_paths = paths[start : start + save_every]
+                for i in range(0, len(part_paths), batch_size):
+                    batch = part_paths[i : i + batch_size]
+                    # preprocess = CLIP's own resize to 224 px + colour normalisation
+                    images = [Image.open(p).convert("RGB") for p in batch]
+                    x = torch.stack([preprocess(im) for im in images])
+                    f = model.encode_image(x.to(device)).float()
+                    f = f / f.norm(dim=-1, keepdim=True)  # length 1: similarity = dot product
+                    if tta == "flip":  # also encode the mirror image and average the two
+                        flipped = [im.transpose(Image.FLIP_LEFT_RIGHT) for im in images]
+                        fm = model.encode_image(torch.stack([preprocess(im) for im in flipped]).to(device)).float()
+                        f = f + fm / fm.norm(dim=-1, keepdim=True)
+                        f = f / f.norm(dim=-1, keepdim=True)
+                    chunk.append(f.cpu().numpy().astype(np.float32))
+                    bar.update(len(batch))
+                parts[start] = np.concatenate(chunk)
+                if checkpoint_dir is not None:
+                    tmp = checkpoint_dir / f"tmp_{start:06d}.npy"
+                    np.save(tmp, parts[start])  # write, then rename: never a half-written part
+                    tmp.replace(checkpoint_dir / f"part_{start:06d}.npy")
+    bar.close()
+    feats = np.concatenate([parts[s] for s in sorted(parts)])
+    if len(feats) != len(paths):  # every crop exactly once, in order
+        raise RuntimeError(f"{len(feats)} feature rows for {len(paths)} crops - delete {checkpoint_dir}")
+    return feats
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--view", choices=VIEWS, default="face", help="which crops to encode")
     parser.add_argument("--limit", type=int, default=None, help="only the first N crops (testing)")
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--models", nargs="+", default=MODELS, choices=MODELS)
+    parser.add_argument(
+        "--save-every", type=int, default=1024, help="save progress every N crops (resume point)"
+    )
+    parser.add_argument("--tta", choices=TTAS, default="none", help="flip = average with mirror image")
     args = parser.parse_args()
 
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-    paths = sorted(CROPS_DIR.rglob("*.jpg"))[: args.limit]
-    print(f"{len(paths)} crops, running on {device}")
+    device = pick_device()
+    crops_dir = CROPS_DIRS[args.view]
+    paths = sorted(crops_dir.rglob("*.jpg"))[: args.limit]
+    if not paths:
+        raise SystemExit(f"No .jpg crops found in {crops_dir}")
+    print(f"{len(paths)} {args.view} crops, running on {device}")
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     index = pd.DataFrame(
@@ -83,13 +187,17 @@ def main() -> None:
     )
 
     for name in args.models:
-        feats = encode(name, paths, device, args.batch_size)
-        np.save(OUT_DIR / f"clip_{name}.npy", feats)
-        index.to_csv(OUT_DIR / f"clip_{name}_index.csv", index=False)
-        print(
-            f"Saved {feats.shape[0]} crops x {feats.shape[1]} numbers to "
-            f"{(OUT_DIR / f'clip_{name}.npy').relative_to(ROOT)}"
-        )
+        npy, idx = feature_files(name, args.view, args.tta)
+        if npy.exists() and idx.exists() and pd.read_csv(idx)["face_id"].tolist() == index["face_id"].tolist():
+            print(f"{npy.relative_to(ROOT)} already complete for these crops, skipping")
+            continue
+        ckpt = OUT_DIR / "checkpoints" / npy.stem
+        feats = encode(name, paths, device, args.batch_size, ckpt, args.save_every, args.tta)
+        np.save(npy, feats)
+        index.to_csv(idx, index=False)
+        # Finished: the parts are no longer needed (ignore errors, e.g. OneDrive locking a file).
+        shutil.rmtree(ckpt, ignore_errors=True)
+        print(f"Saved {feats.shape[0]} crops x {feats.shape[1]} numbers to {npy.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

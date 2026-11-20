@@ -28,3 +28,12 @@ data/
 !/NEXT_STEPS.md
 
 proposal_v2.html
+
+# Paper / report: stays local, NEVER on GitHub
+paper/
+figures/
+scripts/pipeline_figure.py
+scripts/dataset_figure.py
+*.tex
+*.bib
+*.pdf

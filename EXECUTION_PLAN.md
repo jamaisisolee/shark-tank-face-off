@@ -7,7 +7,7 @@ what to do next**. Update the status section at the end of every session.
 For a plain-language explanation of every step and script, see
 [`PIPELINE_WALKTHROUGH.md`](PIPELINE_WALKTHROUGH.md) (local only — git-ignored).
 
-_Last updated for class decision: 16 November 2026 (branch `jan-data-prep`); earlier pipeline status below is historical._
+_Status updated 18 November 2026. The team plan and split live in [`NEXT_STEPS.md`](NEXT_STEPS.md); paper requirements in [`TOP_MARKS_PLAN.md`](TOP_MARKS_PLAN.md)._
 
 ---
 
@@ -19,25 +19,22 @@ _Last updated for class decision: 16 November 2026 (branch `jan-data-prep`); ear
 | 1. Pitch boundary annotation + validation | ✅ Done — 56 pitches in `annotations/pitches.csv` (`n_founders` corrected 4 Nov) |
 | 2. Frame extraction + shot detection | ✅ Done — 29,914 frames, 13,935 shots (`scripts/extract_frames.py`); boundary sheet checked by user 4 Nov |
 | 3. Face detection + embeddings | ✅ Done — 46,051 faces in 95% of frames; 36,591 (79%) good quality (`scripts/detect_faces.py`) |
-| 4. Shark gallery + founder identification (Gate A) | ✅ 4.1–4.5 done · Gate A passed (4 Nov) — D2 still open |
-| 5. Crop format, sampling, splits, labelling guide | ✅ 4 Nov — crops, splits, Round 1 sample, tool, **draft** guide (guide needs calibration with Cecilia) |
-| 6. Expression labelling (Gate B) | ⏳ manual — next: calibration session (Jan + Cecilia), then Round 1 |
-| 7. CV experiments — RQ1 | ⏳ 7.0: PyTorch + CLIP ✅; EmoNet downloaded, **test run waiting for user permission** |
-| 8. Funding analysis — RQ2 | ⏳ |
+| 4. Shark gallery + founder identification (Gate A) | ✅ 4.1–4.5 done · Gate A passed (4 Nov) — D2 to be confirmed at team meeting (proposed: RQ2 scoped to 56 pitches) |
+| 5. Crop format, sampling, splits, labelling guide | ✅ Done — face crops (1.5× box) and wide crops (3×, head + shoulders) for all 16,792 founder faces; splits fixed; guide final |
+| 6. Expression labelling (Gate B) | ✅ Done — 7 rounds adjudicated, 2,088 six-class labels; four-class benchmark 2,054 faces (support 748 / val 500 / test 186 random + 620 targeted). **Frozen: tag `labels-v1`** (18 Nov) |
+| 7. CV experiments — RQ1 | ⏳ Scripts exist (CLIP features, zero-shot, Tip-Adapter, EmoNet); no saved features/predictions yet. Next: NEXT_STEPS Phase 1–3 |
+| 8. Funding analysis — RQ2 | ⏳ Plan pre-registered 20 Nov (§3 Step 8, draft — team to confirm); `scripts/rq2.py` tested on placeholder scores with shuffled outcomes. Needs the frozen model's scores on all founder faces |
 
 ### Git state
-- Committed on `jan-data-prep`: `2765e0c` (revised proposal) and `98c43a2` (scripts,
-  annotations, plan, lockfile). **Not pushed** — the branch has no upstream; first push needs
-  `git push -u origin jan-data-prep`. User `beep-sketch` has push access; no size/protection issues.
-- `annotations/founders.csv` was committed **before** the 4.4 review — commit again afterwards.
+- Work merges to `main` through PRs from `jan-data-prep` (latest: #14, 18 Nov).
+- `data/` is git-ignored (copyrighted footage). Crops and metadata are shared privately as zips in `data/share/`.
 - `PIPELINE_WALKTHROUGH.md` is git-ignored (stays local).
-- Commit/push only when the user asks.
 
 ### Open decisions (need the user / team)
 | # | Decision | Recommendation | Deadline |
 |---|---|---|---|
-| D1 | Primary RQ2 predictor window | **presentation + qa** primary, presentation-only as robustness (see §2 Analysis windows) | Before any funding result is computed |
-| D2 | Dataset B (200–500 pitches) | Either source more episodes + run the 10-pitch timing test, or formally scope RQ2 to the 56-pitch exploratory analysis and say so in the report | After Gate A (Step 4.6) |
+| D1 | Primary RQ2 predictor window | ✅ 18 Nov: **presentation + qa** primary, presentation-only as robustness (see §2 Analysis windows) | — |
+| D2 | Dataset B (200–500 pitches) | ✅ 18 Nov: **no Dataset B**. RQ2 is scoped to the 56-pitch exploratory analysis, stated in the report | — |
 | D3 | Second annotator for double-labelling (~200 crops) | ✅ 5 Nov: **Jan and Cecilia both label all Round 1 crops** (calibration 1–50 first); per-person files `annotations/labels/<name>.csv` | — |
 | D4 | Expression classes | ✅ 16 Nov: four modelling classes — neutral, happy, surprised, negative (angry + sad + fear). Keep the original six labels; exclude uncertain. Derived manifests: `annotations/four_class/`. | — |
 | D5 | Ethics / data-protection sign-off; licences (InsightFace non-commercial; EmoNet TBC) | Check university requirements | Before report |
@@ -247,7 +244,7 @@ Use `good_quality` to exclude kind C (always excluded from labelling).
 **4.6 Gate A ✅ passed** (4 Nov)
 Report: Shark/founder misassignment rate (rows changed in review ÷ rows), founders with no
 usable close-ups (Acton-type), review minutes per pitch. Decide D2 (Dataset B).
-- Misassignment: **~6 / 128 person rows (~5%)** needed a change — 4 IceShaker rows
+- Misassignment: **6 / 128 person rows (4.7%)** needed a change (recount confirmed 18 Nov) — 4 IceShaker rows
   other → founder (`n_founders` 1 → 5), 1 Acton row founder → other (2 → 1), 1 ValPark
   "maybe" pair merged. All 6 "same person" merge suggestions were correct; 2 "maybe" pairs
   correctly kept apart. No Shark faces found among founders.
@@ -358,6 +355,35 @@ usable close-ups (Acton-type), review minutes per pitch. Decide D2 (Dataset B).
    Brier, with CIs. Outcomes: `Got Deal` and "≥ 1 offer" (`deal` + `offer_declined`).
 5. Report as exploratory (n = 56, unless D2 expands it); no causal claims.
 
+### RQ2 analysis plan (pre-registration) — written 20 Nov 2026, before any funding result
+
+Drafted for Alissa (owner) while she was away; **the team must confirm it before RQ2 is run on
+real scores.** At the time of writing nobody has looked at any relationship between expressions
+(or business covariates) and outcomes; only column names, missing values and season counts were
+checked. Any later change to this plan is listed under "Deviations" with its reason.
+Code: `scripts/rq2.py` (tested only with placeholder scores **and shuffled outcomes**).
+
+| Item | Decision |
+|---|---|
+| Unit of analysis | Pitch, n = 56 (D2). |
+| Scoring model | The frozen downstream model chosen at the GATE, face view; one probability per class per face. |
+| Faces used | Founder faces (`founder_faces.parquet`) with `good_quality`; the 748 labelled **support** faces are left out (the model was fitted on them). |
+| Window (D1) | Primary: `presentation` + `qa`. Robustness: `presentation` only. `post_decision` faces are never used. |
+| Aggregation | Face → shot (mean class probabilities over the faces in a shot) → founder (mean over shots) → pitch (mean over founders). Shots, not frames, so long close-ups do not dominate. |
+| Minimum data | A founder needs ≥ 10 distinct shots in the window; a pitch needs ≥ 1 such founder. Primary window: all 90 founders qualify (min 15 shots). Presentation-only: founders below 10 shots are dropped; pitches left without a founder are dropped from that robustness run (count reported). Screen time (shots per founder) is reported as a diagnostic, never a predictor. |
+| Outcomes | Primary: `Got Deal` (metadata; agrees with `onscreen_outcome` for all 56). Secondary: ≥ 1 offer (`onscreen_outcome` ∈ {`deal`, `offer_declined`}). |
+| M0 business baseline | log(`Original Ask Amount`), `Original Offered Equity`, team size (`n_founders`), any female founder (`Pitchers Gender` ∈ {Female, Mixed Team}; a known confounder of smiling). Not used: valuation (redundant with ask and equity), industry (12 levels, too many for n = 56), average age (missing for 55 / 56), anything decided after the pitch. |
+| M1 smile baseline | M0 + mean P(happy). |
+| M2 multi-expression | M1 + mean P(surprised) + mean P(negative). Neutral is the reference category (the four probabilities sum to 1), so no extra features are tried. |
+| Model | L2-regularised logistic regression, C = 1.0 fixed in advance (no tuning: too few pitches for nested CV); features standardised using the training folds only. |
+| Cross-validation | Season-aware: leave one season out, seasons 8 and 9 merged (4 pitches each) → 5 folds (S4 16, S5 12, S6 8, S7 12, S8+9 8 pitches). Out-of-fold probabilities pooled over folds. |
+| Metrics | ROC-AUC (primary), PR-AUC (average precision) with the outcome prevalence shown, Brier score. 95% CIs from 2,000 bootstrap samples of pitches on the pooled out-of-fold predictions; ΔAUC for M1 − M0 and M2 − M1 from the same (paired) samples. |
+| Optional comparison | M2 with EmoNet-derived features instead of the frozen model (same feature definitions). |
+| Support-founder caveat | 45 of 90 founders are support founders: the model has seen labelled faces of them. Their labelled faces are left out (above) and the caveat is stated in the paper. |
+| Reporting | One table (M0 / M1 / M2 × the two outcomes, primary window), labelled exploratory (n = 56); robustness rows in the appendix. No causal claims; no claim of reliable predictive improvement unless the ΔAUC CI excludes 0, and even then described as exploratory. |
+
+**Deviations:** none yet.
+
 ### After Step 8
 - Report: method, data pipeline (this file + walkthrough), results, limitations (perceived vs
   felt emotion, TV editing, identity leakage, licences, ethics).
@@ -393,3 +419,6 @@ usable close-ups (Acton-type), review minutes per pitch. Decide D2 (Dataset B).
 | 4 Nov | `n_founders` corrected after founder review: IceShaker (#722) 1 → 5, Acton (#497) 2 → 1. Merge hints confirmed by user: all "same person" pairs + ValPark 307/308 merged; IceShaker 412/413 and BagBowl 87/88 are different people |
 | 16 Nov | D4: use four modelling classes: neutral, happy, surprised, and negative (angry + sad + fear). Keep six-class source labels and exclude uncertain. Derived Rounds 1–6 manifests are in `annotations/four_class/`; Round 7 positive-only fear search is excluded from the main dataset. |
 | 18 Nov | Extend the Tip-Adapter support-size curve beyond the proposal's K = 1, 4, 8, 16 to **K = 32 and K = all**, so the 748-face support pool is used rather than ≤ 64 faces. K = 1–32 keep ≤ 2 faces per founder per class (rare classes may saturate below 32; report actual counts). K = all uses the whole support pool with no founder cap, as one deterministic cache. The proposal's few-shot results stay the primary RQ1 answer; K = 32/all are reported as an extension. Validation and test sets unchanged. |
+| 18 Nov | Team agreed the method extension as final: identity-normalised Tip-Adapter (subtract each founder's mean CLIP feature, means from that founder's unlabelled faces only), with random-other-founder-mean and global-mean controls. |
+| 18 Nov | D1: RQ2 predictor window is **presentation + Q&A** (primary); presentation-only is the robustness check. |
+| 18 Nov | D2: no Dataset B. RQ2 is scoped to the **56 pitches** as an exploratory analysis; the report states the change from the proposal's 200–500. |

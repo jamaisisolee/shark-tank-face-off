@@ -47,15 +47,54 @@ TEMPLATES = [
     "a cropped photo of a {} face from a TV show.",
 ]
 
+# Prompt recipes compared in Phase 2 ("tune templates on validation people only",
+# EXECUTION_PLAN Step 7). A SMALL set fixed in advance, each with a reason, so that choosing on
+# 500 validation faces does not overfit. "original" = the prompts fixed before any results.
+CONTEXT_TEMPLATES = [
+    "a photo of a person with a {} facial expression.",
+    "a face that looks {}.",
+    "a photo of a {} entrepreneur pitching on a TV show.",
+    "a close-up of a {} face on a TV show.",
+    "a TV screenshot of a person looking {}.",
+]
+EXPANDED_WORDS = {
+    "neutral": ["neutral", "calm", "expressionless", "relaxed", "serious", "attentive"],
+    "happy": ["happy", "smiling", "laughing", "cheerful"],
+    "surprised": ["surprised", "astonished", "shocked", "amazed"],
+    "negative": ["sad", "angry", "scared", "upset", "worried", "disappointed", "frustrated"],
+}
+PROMPT_RECIPES = {
+    # the prompts fixed before any results (baseline)
+    "original": (CLASS_WORDS, TEMPLATES),
+    # more synonyms per class: averages out single-word quirks of CLIP
+    "expanded_words": (EXPANDED_WORDS, TEMPLATES),
+    # sentences that describe our domain (people pitching on TV)
+    "context_templates": (CLASS_WORDS, CONTEXT_TEMPLATES),
+    "expanded+context": (EXPANDED_WORDS, CONTEXT_TEMPLATES),
+    # labelling guide: talking is NOT surprise, so describe talking faces as neutral
+    "talking_neutral": ({**CLASS_WORDS, "neutral": CLASS_WORDS["neutral"] + ["talking", "speaking"]}, TEMPLATES),
+    "talking_neutral+expanded+context": (
+        {**EXPANDED_WORDS, "neutral": EXPANDED_WORDS["neutral"] + ["talking", "speaking"]}, CONTEXT_TEMPLATES),
+    # one plain word per class (minimal prompts)
+    "single_word": ({"neutral": ["neutral"], "happy": ["happy"], "surprised": ["surprised"],
+                     "negative": ["upset"]}, TEMPLATES),
+}
+# Chosen in Phase 2 on validation founders (scripts/prompt_tuning.py, 19 Nov):
+# rule fixed before running = best validation macro-F1 on the face view, keep "original" unless +0.01.
+CHOSEN_RECIPE = {"RN50": "context_templates", "ViT-B-16": "talking_neutral+expanded+context",
+                 # post-GATE test (20 Nov), same rule: prompt_tuning.py --models ViT-L-14 --tag _vitl
+                 "ViT-L-14": "context_templates"}
 
-def text_features(model_name: str) -> np.ndarray:
+
+def text_features(model_name: str, recipe: str | None = None) -> np.ndarray:
     """One feature vector per class: the average of all its sentences (4 x feature size)."""
-    model, _ = load_model(model_name, "cpu")  # only 4 x 15 sentences, the CPU is fast enough
+    words, templates = PROMPT_RECIPES[recipe or CHOSEN_RECIPE[model_name]]
+    model, _ = load_model(model_name, "cpu")  # only a few dozen sentences, the CPU is enough
     tokenizer = open_clip.get_tokenizer(model_name)
     out = []
     with torch.no_grad():
         for c in OUR_CLASSES:
-            sentences = [t.format(w) for w in CLASS_WORDS[c] for t in TEMPLATES]
+            sentences = [t.format(w) for w in words[c] for t in templates]
             f = model.encode_text(tokenizer(sentences))
             f = f / f.norm(dim=-1, keepdim=True)  # each sentence length 1
             f = f.mean(dim=0)  # average over the sentences

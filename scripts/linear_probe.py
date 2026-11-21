@@ -40,7 +40,7 @@ TEST_FILES = [
     ROOT / "annotations" / "four_class" / "test_targeted.csv",
 ]
 LAMS = [1e-4, 1e-3, 1e-2, 1e-1, 1.0]  # L2 penalty strengths searched on validation
-WS = [0.0, 0.25, 0.5, 0.75]  # weight on zero-shot when combining (0 = probe alone)
+WS = [0.0, 0.25, 0.5, 0.75, 0.9]  # weight on zero-shot when combining (0 = probe alone); 0.9 added in Phase 2 (0.75 was often best = grid edge)
 
 
 def fit_logreg(x: np.ndarray, y: np.ndarray, lam: float, balanced: bool) -> tuple[np.ndarray, np.ndarray]:
@@ -83,7 +83,7 @@ def main() -> None:
     true = val["label"].reset_index(drop=True)
     y_index = {c: i for i, c in enumerate(OUR_CLASSES)}
 
-    rows = []
+    rows, pred_frames = [], []
     for name in args.models:
         feats, row_of = load_features(name, args.view)
         zs_logp = log_softmax(100 * feats[row_of[val["face_id"]].to_numpy()] @ text_features(name).T)
@@ -98,6 +98,7 @@ def main() -> None:
         for k in K_VALUES:
             seeds = [0] if k == "all" else SEEDS
             f1 = {(lam, w): [] for lam in LAMS for w in WS}
+            store = {}  # (lam, w, seed) -> log-probabilities on validation, for the predictions file
             for seed in seeds:
                 sup = draw_support(pool, k, seed)
                 xs = x_all[row_of[sup["face_id"]].to_numpy()]
@@ -107,8 +108,25 @@ def main() -> None:
                     probe_logp = log_softmax(xv @ wts + bias)
                     for w in WS:
                         combo = (1 - w) * probe_logp + w * zs_logp
+                        store[(lam, w, seed)] = combo
                         pred = pd.Series([OUR_CLASSES[i] for i in combo.argmax(axis=1)])
                         f1[(lam, w)].append(scores(true, pred)["macro_F1"])
+            # Validation predictions at the settings chosen on validation (mean over draws):
+            # probe alone (w = 0) and probe + zero-shot (best w), in the shared format.
+            alone_best = max((key for key in f1 if key[1] == 0), key=lambda key: np.mean(f1[key]))
+            combo_best = max(f1, key=lambda key: np.mean(f1[key]))
+            for method, (lam_b, w_b) in [("linear_probe", alone_best), ("linear_probe+zeroshot", combo_best)]:
+                for seed in seeds:
+                    lp_v = store[(lam_b, w_b, seed)]
+                    probs = np.exp(lp_v - lp_v.max(axis=1, keepdims=True))
+                    probs /= probs.sum(axis=1, keepdims=True)
+                    df = pd.DataFrame({"face_id": val["face_id"], "view": args.view, "method": method,
+                                       "norm": args.norm, "backbone": name, "K": str(k), "seed": seed,
+                                       "lam": lam_b, "w_zeroshot": w_b})
+                    for i, c in enumerate(OUR_CLASSES):
+                        df[f"p_{c}"] = probs[:, i]
+                    df["pred"] = [OUR_CLASSES[i] for i in probs.argmax(axis=1)]
+                    pred_frames.append(df)
             for (lam, w), vals in f1.items():
                 rows.append(
                     {
@@ -130,6 +148,9 @@ def main() -> None:
     out = ROOT / "data" / "predictions" / f"linear_probe_validation_grid_{args.view}{suffix}.csv"
     out.parent.mkdir(parents=True, exist_ok=True)
     res.to_csv(out, index=False)
+    pred_out = ROOT / "data" / "predictions" / "phase2" / f"preds_linear_probe_{args.view}_{args.norm}.csv"
+    pred_out.parent.mkdir(parents=True, exist_ok=True)
+    pd.concat(pred_frames).to_csv(pred_out, index=False)
 
     show = ["model", "K", "lam", "w_zeroshot", "macro_F1_mean", "macro_F1_sd"]
     alone = res[res["w_zeroshot"] == 0]

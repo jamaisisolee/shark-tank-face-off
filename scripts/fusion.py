@@ -158,7 +158,16 @@ def run_probe_config(cfg: tuple) -> dict:
 
 
 def main() -> None:
-    global TTAS, LAMS, N_REPEATS
+    global TTAS, LAMS, N_REPEATS, BACKBONES
+    # Post-GATE option (20 Nov): --backbones RN50 ViT-B-16 ViT-L-14 --tag _vitl writes
+    # fusion_*_vitl.* files, so the frozen GATE outputs are never overwritten.
+    tag = sys.argv[sys.argv.index("--tag") + 1] if "--tag" in sys.argv else ""
+    if "--backbones" in sys.argv:
+        i = sys.argv.index("--backbones") + 1
+        BACKBONES = []
+        while i < len(sys.argv) and not sys.argv[i].startswith("--"):
+            BACKBONES.append(sys.argv[i]); i += 1
+    print(f"Backbones: {BACKBONES}, output tag: {tag!r}")
     if "--quick" in sys.argv:  # smoke test: no mirror features needed, few settings
         TTAS, LAMS, N_REPEATS = ["none"], [1e-1], 1
         print("QUICK MODE (smoke test only)")
@@ -202,7 +211,7 @@ def main() -> None:
         print(f"  probe settings done: {i}/{len(cfgs)}  (CV macro-F1 {res[-1]['cv_macro_F1']:.3f}: {cfg})", flush=True)
     probe_tab = pd.DataFrame([{k: v for k, v in r.items() if k != "_oof"} for r in res])
     probe_tab = probe_tab.sort_values("cv_macro_F1", ascending=False)
-    probe_tab.to_csv(PRED_DIR / "fusion_cv_probe.csv", index=False)
+    probe_tab.to_csv(PRED_DIR / f"fusion_cv_probe{tag}.csv", index=False)
     print("\nTop probe settings (cross-validated on support):")
     print(probe_tab.head(8).round(3).to_string(index=False))
     best = max(res, key=lambda r: r["cv_macro_F1"])
@@ -255,7 +264,7 @@ def main() -> None:
         val_f1.append(macro_f1(y_val, sc.argmax(axis=1)))
     cand["val_macro_F1_info_only"] = val_f1
     cand = cand.sort_values("cv_macro_F1", ascending=False)
-    cand.to_csv(PRED_DIR / "fusion_cv_candidates.csv", index=False)
+    cand.to_csv(PRED_DIR / f"fusion_cv_candidates{tag}.csv", index=False)
 
     # ---------- 4. selection (CV only), then one honest validation check ----------
     sel = cand.iloc[0]
@@ -284,8 +293,8 @@ def main() -> None:
     for i, c in enumerate(OUR_CLASSES):
         out[f"p_{c}"] = probs[:, i]
     out["pred"] = [OUR_CLASSES[i] for i in probs.argmax(axis=1)]
-    out.to_csv(PRED_DIR / "fusion_selected.csv", index=False)
-    with open(PRED_DIR / "fusion_selected.json", "w", encoding="utf-8") as fh:
+    out.to_csv(PRED_DIR / f"fusion_selected{tag}.csv", index=False)
+    with open(PRED_DIR / f"fusion_selected{tag}.json", "w", encoding="utf-8") as fh:
         json.dump({"inputs": combo, "mode": sel["mode"], "lam": None if pd.isna(sel["lam"]) else float(sel["lam"]),
                    "probe": list(map(str, best_cfg)), "cv_macro_F1": float(sel["cv_macro_F1"]),
                    "val_macro_F1": macro_f1(y_val, pv),

@@ -1,0 +1,56 @@
+# Results
+
+The tables and plots behind every result in the report, so each number can be checked without
+the (copyrighted, git-ignored) footage. All test-set numbers come from a **single scoring run**
+after the validation GATE (20 Nov); nothing here was used to choose a setting.
+
+Macro-F1 is the main metric. 95% confidence intervals come from a bootstrap over **founders**
+(people), not faces, because faces of the same person are not independent (`scripts/evaluate.py`).
+Random test = 186 faces / 27 founders; targeted test = 620 faces.
+
+## How to rebuild
+
+```bash
+uv run python scripts/plot_k_curve.py        # figures/k_curve*.png
+uv run python scripts/plot_identity_norm.py  # figures/identity_norm.png + tables/identity_norm.*
+uv run python scripts/plot_confusion.py      # figures/confusion_test_*.png
+uv run python scripts/export_results.py      # copies tables + PNGs into this folder
+```
+
+The upstream tables are made by the pipeline (they need the features and predictions in `data/`):
+`rescore_validation.py` and `evaluate.py` (scores), `leakage_check.py`, `error_analysis.py` and `rq2.py`.
+
+## Figures
+
+| File | Shows | Report |
+|---|---|---|
+| `figures/k_curve.png` | Test macro-F1 against the number of labelled examples per class K (ViT-B/16). Tip-Adapter stays flat at the zero-shot level, while the linear probe improves with K | §5 Number of shots |
+| `figures/k_curve_backbones.png` | The same for RN50 and ViT-B/16 | Appendix |
+| `figures/identity_norm.png` | Removing each founder's average face (ours) compared with three controls: none, global mean and random founder | §5 Identity normalisation |
+| `figures/confusion_test_targeted.png` | Row-normalised confusion matrices for zero-shot CLIP, EmoNet and the combined model on the targeted test | §5 Error analysis |
+| `figures/confusion_test_random.png` | The same on the random test | Appendix |
+
+## Tables
+
+| Folder / file | What it is | Report |
+|---|---|---|
+| `tables/eval/headline/<split>/` | Main comparison: zero-shot RN50 and ViT-B/16, EmoNet (raw and calibrated), zero-shot + EmoNet, combined model. Differences are against zero-shot ViT-B/16 | Tab. `main` |
+| `tables/eval/tip_adapter/<split>/` | Tip-Adapter for every backbone, K and identity normalisation (mean ± SD over 10 support draws) | §5 K-curve, identity normalisation |
+| `tables/eval/linear_probe/<split>/` | Linear probe, alone and combined with zero-shot, for every K and normalisation | §5 K-curve, identity normalisation |
+| `tables/eval/zeroshot_views/<split>/` | Zero-shot CLIP on face vs wide crops. The face-vs-wide comparison for Tip-Adapter and the probe is in their own folders | Appendix, Tab. `crop_app` |
+| `tables/eval/validation/` | The validation scores the GATE settings were chosen from | Supporting (GATE) |
+| `tables/identity_norm.{csv,md,tex}` | Numbers in `identity_norm.png`; the `.tex` file is ready for `\input` | §5 Identity normalisation |
+| `tables/leakage/` | The same models with a random split versus a person-disjoint split. Scored on validation-sized data only (the test set is never used) | §5 Identity leakage |
+| `tables/error_analysis/<split>/` | Macro-F1 by subgroup (talking, turned head, occluded, sharpness, face size), per-class recall, and confusion counts | §5 Error analysis |
+| `tables/rq2/frozen_{primary,presentation}.*` | RQ2: does the frozen model's emotion score help predict a deal (ROC-AUC, 56 pitches, exploratory). `primary` uses faces from the presentation + Q&A; `presentation` uses the presentation only (robustness check) | Tab. `rq2` |
+
+In `eval/`, each `<split>` folder holds `summary.md` (readable), `metrics.csv` (one row per run),
+`per_class.csv` and `confusion.csv`.
+
+## Deliberately not included
+
+- **Face crops and face grids**: they show frames from copyrighted TV footage.
+- **Per-pitch RQ2 data** (`rq2/*_pitches.csv`): one row per identifiable pitch, i.e. data about
+  real people rather than a result.
+- **PDF figures**: the vector versions are kept with the report.
+- **Pipeline self-tests** on fake data (`leakage/SYNTHETIC_*`, `rq2/PLACEHOLDER_*`).

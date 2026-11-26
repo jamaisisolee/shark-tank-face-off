@@ -37,3 +37,9 @@ scripts/dataset_figure.py
 *.tex
 *.bib
 *.pdf
+
+# Exception: results/ is the committed results folder (course code checklist). It holds only
+# summary tables and PNG plots copied by scripts/export_results.py: no crops, no PDFs.
+!/results/figures/
+!/results/**/*.md
+!/results/**/*.tex

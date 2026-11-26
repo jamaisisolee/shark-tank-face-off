@@ -1,0 +1,25 @@
+run,true,pred_neutral,pred_happy,pred_surprised,pred_negative
+zeroshot RN50 face K=0,neutral,300.0,5.0,48.0,45.0
+zeroshot RN50 face K=0,happy,32.0,37.0,7.0,5.0
+zeroshot RN50 face K=0,surprised,33.0,1.0,39.0,3.0
+zeroshot RN50 face K=0,negative,32.0,1.0,5.0,27.0
+zeroshot ViT-B-16 face K=0,neutral,293.0,5.0,43.0,57.0
+zeroshot ViT-B-16 face K=0,happy,32.0,39.0,7.0,3.0
+zeroshot ViT-B-16 face K=0,surprised,35.0,1.0,37.0,3.0
+zeroshot ViT-B-16 face K=0,negative,13.0,1.0,4.0,47.0
+emonet,neutral,136.0,13.0,153.0,96.0
+emonet,happy,11.0,34.0,21.0,15.0
+emonet,surprised,0.0,1.0,59.0,16.0
+emonet,negative,8.0,1.0,5.0,51.0
+emonet_face+calib,neutral,223.0,17.0,110.0,48.0
+emonet_face+calib,happy,26.0,38.0,13.0,4.0
+emonet_face+calib,surprised,3.0,1.0,59.0,13.0
+emonet_face+calib,negative,17.0,4.0,5.0,39.0
+zeroshot_ViT-B-16+emonet_face+calib,neutral,275.0,16.0,73.0,34.0
+zeroshot_ViT-B-16+emonet_face+calib,happy,28.0,46.0,6.0,1.0
+zeroshot_ViT-B-16+emonet_face+calib,surprised,5.0,1.0,57.0,13.0
+zeroshot_ViT-B-16+emonet_face+calib,negative,21.0,4.0,2.0,38.0
+fusion[stack+bias]:probe + zs:ViT-B-16/face/none + emonet/none ViT-B-16 face K=all,neutral,293.0,25.0,45.0,35.0
+fusion[stack+bias]:probe + zs:ViT-B-16/face/none + emonet/none ViT-B-16 face K=all,happy,13.0,66.0,1.0,1.0
+fusion[stack+bias]:probe + zs:ViT-B-16/face/none + emonet/none ViT-B-16 face K=all,surprised,24.0,6.0,43.0,3.0
+fusion[stack+bias]:probe + zs:ViT-B-16/face/none + emonet/none ViT-B-16 face K=all,negative,18.0,4.0,1.0,42.0

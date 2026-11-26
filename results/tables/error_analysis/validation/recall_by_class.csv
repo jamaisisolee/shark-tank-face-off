@@ -1,0 +1,17 @@
+run,class,n,recall_mean,recall_sd
+zeroshot ViT-B/16 face,neutral,310,0.4935483870967742,
+zeroshot ViT-B/16 face,happy,89,0.42696629213483145,
+zeroshot ViT-B/16 face,surprised,54,0.5,
+zeroshot ViT-B/16 face,negative,47,0.5531914893617021,
+tip_adapter ViT-B/16 face K=16,neutral,310,0.6080645161290322,0.03179779157552955
+tip_adapter ViT-B/16 face K=16,happy,89,0.6235955056179775,0.04343600563574232
+tip_adapter ViT-B/16 face K=16,surprised,54,0.624074074074074,0.060512720657543054
+tip_adapter ViT-B/16 face K=16,negative,47,0.6382978723404256,0.09082445726855104
+tip_adapter_idnorm ViT-B/16 face K=16,neutral,310,0.6577419354838709,0.03280715470641468
+tip_adapter_idnorm ViT-B/16 face K=16,happy,89,0.6191011235955056,0.07536377200051964
+tip_adapter_idnorm ViT-B/16 face K=16,surprised,54,0.6518518518518519,0.04922815317870837
+tip_adapter_idnorm ViT-B/16 face K=16,negative,47,0.6914893617021277,0.06966979682407269
+emonet face,neutral,310,0.5225806451612903,
+emonet face,happy,89,0.5842696629213483,
+emonet face,surprised,54,0.46296296296296297,
+emonet face,negative,47,0.5531914893617021,

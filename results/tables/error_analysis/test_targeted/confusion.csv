@@ -1,0 +1,21 @@
+run,true,pred_neutral,pred_happy,pred_surprised,pred_negative
+zeroshot ViT-B-16 face K=0,neutral,293.0,5.0,43.0,57.0
+zeroshot ViT-B-16 face K=0,happy,32.0,39.0,7.0,3.0
+zeroshot ViT-B-16 face K=0,surprised,35.0,1.0,37.0,3.0
+zeroshot ViT-B-16 face K=0,negative,13.0,1.0,4.0,47.0
+tip_adapter+founder ViT-B-16 face K=all,neutral,290.0,5.0,46.0,57.0
+tip_adapter+founder ViT-B-16 face K=all,happy,32.0,39.0,8.0,2.0
+tip_adapter+founder ViT-B-16 face K=all,surprised,35.0,1.0,37.0,3.0
+tip_adapter+founder ViT-B-16 face K=all,negative,12.0,1.0,4.0,48.0
+tip_adapter ViT-B-16 face K=all,neutral,292.0,5.0,43.0,58.0
+tip_adapter ViT-B-16 face K=all,happy,32.0,39.0,7.0,3.0
+tip_adapter ViT-B-16 face K=all,surprised,35.0,1.0,37.0,3.0
+tip_adapter ViT-B-16 face K=all,negative,13.0,1.0,4.0,47.0
+emonet,neutral,136.0,13.0,153.0,96.0
+emonet,happy,11.0,34.0,21.0,15.0
+emonet,surprised,0.0,1.0,59.0,16.0
+emonet,negative,8.0,1.0,5.0,51.0
+fusion[stack+bias]:probe + zs:ViT-B-16/face/none + emonet/none ViT-B-16 face K=all,neutral,293.0,25.0,45.0,35.0
+fusion[stack+bias]:probe + zs:ViT-B-16/face/none + emonet/none ViT-B-16 face K=all,happy,13.0,66.0,1.0,1.0
+fusion[stack+bias]:probe + zs:ViT-B-16/face/none + emonet/none ViT-B-16 face K=all,surprised,24.0,6.0,43.0,3.0
+fusion[stack+bias]:probe + zs:ViT-B-16/face/none + emonet/none ViT-B-16 face K=all,negative,18.0,4.0,1.0,42.0

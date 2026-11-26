@@ -8,7 +8,7 @@ Selected on these 500 faces (optimistic). Adopted only if the best option beats 
 |---|---|---|---|---|---|---|---|---|
 | zeroshot | shot | 2 | 0.5542 | 0.5776 | True |  |  |  |
 | probe+zs+founder | 1 | 2 | 0.5782 | 0.5891 | True | 0.1 | 0.75 | 0.5782 |
-| combined | 1 | 2 | 0.6271 | 0.6672 | True |  |  |  |
+| combined | 1 | 4 | 0.6227 | 0.6575 | True |  |  |  |
 
 ## Full grid
 
@@ -40,16 +40,16 @@ Selected on these 500 faces (optimistic). Adopted only if the best option beats 
 | validation | probe+zs+founder | 4 | 1 | 0.512 | 0.527 | 0.491 | 94.6 | 24.0 | 9.4 | 11.4 |
 | validation | probe+zs+founder | 4 | 2 | 0.55 | 0.519 | 0.552 | 94.6 | 17.6 | 7.8 | 7.0 |
 | validation | probe+zs+founder | 4 | 4 | 0.567 | 0.524 | 0.582 | 94.6 | 10.6 | 4.8 | 4.0 |
-| validation | combined | none | 0 | 0.627 | 0.602 | 0.623 |  | 0.0 | 0.0 | 0.0 |
-| validation | combined | shot | 1 | 0.593 | 0.588 | 0.563 | 78.8 | 16.2 | 6.0 | 7.4 |
-| validation | combined | shot | 2 | 0.642 | 0.619 | 0.626 | 78.8 | 9.4 | 4.4 | 3.2 |
-| validation | combined | shot | 4 | 0.643 | 0.617 | 0.65 | 78.8 | 5.2 | 3.2 | 1.4 |
-| validation | combined | 1 | 1 | 0.631 | 0.619 | 0.621 | 81.4 | 14.2 | 6.4 | 5.2 |
-| validation | combined | 1 | 2 | 0.667 | 0.65 | 0.662 | 81.4 | 7.4 | 4.6 | 1.6 |
-| validation | combined | 1 | 4 | 0.657 | 0.648 | 0.651 | 81.4 | 3.0 | 2.6 | 0.2 |
-| validation | combined | 2 | 1 | 0.609 | 0.609 | 0.578 | 86.4 | 18.4 | 7.4 | 7.6 |
-| validation | combined | 2 | 2 | 0.651 | 0.617 | 0.649 | 86.4 | 10.4 | 5.0 | 3.0 |
-| validation | combined | 2 | 4 | 0.644 | 0.617 | 0.646 | 86.4 | 6.2 | 3.2 | 1.6 |
-| validation | combined | 4 | 1 | 0.555 | 0.554 | 0.547 | 94.6 | 24.4 | 8.2 | 12.2 |
-| validation | combined | 4 | 2 | 0.607 | 0.578 | 0.627 | 94.6 | 17.8 | 7.0 | 7.4 |
-| validation | combined | 4 | 4 | 0.628 | 0.589 | 0.649 | 94.6 | 10.8 | 4.8 | 3.8 |
+| validation | combined | none | 0 | 0.623 | 0.591 | 0.637 |  | 0.0 | 0.0 | 0.0 |
+| validation | combined | shot | 1 | 0.596 | 0.578 | 0.573 | 78.8 | 15.8 | 6.0 | 7.0 |
+| validation | combined | shot | 2 | 0.632 | 0.598 | 0.633 | 78.8 | 10.2 | 4.6 | 3.6 |
+| validation | combined | shot | 4 | 0.641 | 0.613 | 0.648 | 78.8 | 5.2 | 3.0 | 1.2 |
+| validation | combined | 1 | 1 | 0.613 | 0.587 | 0.615 | 81.4 | 14.0 | 5.8 | 5.6 |
+| validation | combined | 1 | 2 | 0.639 | 0.614 | 0.637 | 81.4 | 8.0 | 4.2 | 2.4 |
+| validation | combined | 1 | 4 | 0.658 | 0.639 | 0.653 | 81.4 | 3.8 | 3.0 | 0.2 |
+| validation | combined | 2 | 1 | 0.595 | 0.588 | 0.576 | 86.4 | 17.2 | 6.4 | 7.4 |
+| validation | combined | 2 | 2 | 0.634 | 0.602 | 0.641 | 86.4 | 11.8 | 5.4 | 3.8 |
+| validation | combined | 2 | 4 | 0.651 | 0.619 | 0.655 | 86.4 | 6.2 | 3.6 | 1.0 |
+| validation | combined | 4 | 1 | 0.563 | 0.549 | 0.575 | 94.6 | 23.0 | 7.4 | 11.0 |
+| validation | combined | 4 | 2 | 0.607 | 0.563 | 0.636 | 94.6 | 16.0 | 6.0 | 6.6 |
+| validation | combined | 4 | 4 | 0.629 | 0.598 | 0.647 | 94.6 | 10.8 | 5.0 | 3.6 |

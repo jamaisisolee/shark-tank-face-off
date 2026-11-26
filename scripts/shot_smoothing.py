@@ -124,7 +124,7 @@ def score(faces: pd.DataFrame, pred: np.ndarray, base_pred: np.ndarray) -> dict:
             "fixed": np.mean((pred == y) & (base_pred != y)), "broken": np.mean((pred != y) & (base_pred == y))}
 
 
-def run_split(split: str, probs: dict, crops: pd.DataFrame, options) -> pd.DataFrame:
+def run_split(split: str, probs: dict, crops: pd.DataFrame, options, collect: list | None = None) -> pd.DataFrame:
     faces = load_faces(split).merge(crops[["face_id", "shot_id", "t_episode"]], on="face_id")
     own = pd.Series(np.arange(len(crops)), index=crops["face_id"])[faces["face_id"]].to_numpy()
     nbs = neighbour_lists(faces, crops)
@@ -132,7 +132,15 @@ def run_split(split: str, probs: dict, crops: pd.DataFrame, options) -> pd.DataF
     for model, p_all in probs.items():
         base = p_all[own].argmax(axis=1)
         for window, w_self in options(model):
-            pred = base if window == "none" else smooth(p_all, own, nbs[window], w_self).argmax(axis=1)
+            p_s = p_all[own] if window == "none" else smooth(p_all, own, nbs[window], w_self)
+            pred = p_s.argmax(axis=1)
+            if collect is not None:  # predictions in the shared format, for evaluate.py
+                d = pd.DataFrame({"face_id": faces["face_id"], "view": VIEW, "method": f"smoothing:{model}",
+                                  "norm": "none" if window == "none" else f"{window}-w{w_self}",
+                                  "backbone": "-", "K": "-", "seed": "-"})
+                d[P_COLS] = p_s
+                d["pred"] = [OUR_CLASSES[i] for i in pred]
+                collect.append(d)
             share = np.nan if window == "none" else np.mean([len(n) > 0 for n in nbs[window]])
             rows.append({"split": split, "model": model, "window": str(window), "w_self": w_self,
                          "share_with_neighbours": share, **score(faces, pred, base)})
@@ -190,12 +198,40 @@ def main() -> None:
         raise SystemExit("--test scores the test sets: run it once, after the settings are frozen "
                          "in EXECUTION_PLAN.md, with --confirm")
     selected = json.loads(SELECTED.read_text())
-    opts = lambda m: [("none", 0), (selected[m]["window"], selected[m]["w_self"])]  # noqa: E731
-    res = pd.concat([run_split(s, probs, crops, opts) for s in ["test_random", "test_targeted"]])
+    def as_window(w: str):  # the JSON stores windows as text ("shot", "1", "2", "4")
+        return w if w == "shot" else int(w)
+
+    opts = lambda m: [("none", 0), (as_window(selected[m]["window"]), selected[m]["w_self"])]  # noqa: E731
+    collect = []
+    res = pd.concat([run_split(s, probs, crops, opts, collect) for s in ["test_random", "test_targeted"]])
     res.to_csv(TABLE_OUT / "smoothing_test.csv", index=False)
+    # Founder-bootstrap CIs and paired Δ vs no smoothing, with the shared scorer (evaluate.py).
+    from evaluate import evaluate_split
+    from predictions import load_predictions
+    pred_dir = GRID_OUT / "test"
+    pred_dir.mkdir(parents=True, exist_ok=True)
+    allp = pd.concat(collect).drop_duplicates(["face_id", "method", "norm"])
+    ci_rows = []
+    for model in probs:
+        path = pred_dir / f"smoothing_{model.replace('+', '_')}.csv"
+        allp[allp["method"] == f"smoothing:{model}"].to_csv(path, index=False)
+        for split in ["test_random", "test_targeted"]:
+            out = ROOT / "data" / "results" / "eval" / "phase4" / f"smoothing_{model}" / split
+            out.mkdir(parents=True, exist_ok=True)
+            evaluate_split(load_predictions([path]), split, f"smoothing:{model} face", 2000, out)
+            ci_rows.append(pd.read_csv(out / "metrics.csv").assign(split=split, model=model))
+    ci = pd.concat(ci_rows)
+    ci.to_csv(TABLE_OUT / "smoothing_test_ci.csv", index=False)
+    show = ci.assign(F1=ci.apply(lambda r: f"{r.macro_F1:.3f} [{r.macro_F1_ci_low:.3f}, {r.macro_F1_ci_high:.3f}]", axis=1),
+                     delta=ci.apply(lambda r: "—" if "-w" not in r.run else
+                                    f"{100 * r.diff_vs_ref:+.1f} [{100 * r.diff_ci_low:+.1f}, {100 * r.diff_ci_high:+.1f}]",
+                                    axis=1))[["split", "run", "F1", "delta"]]
+    show.columns = ["split", "run", "macro-F1 [95% CI]", "Δ vs no smoothing [95% CI]"]
+    print(to_md(show))
     (TABLE_OUT / "smoothing_test.md").write_text(table_md(
         res, "Phase 4.3: smoothing, test (post-GATE, run once)",
-        "Settings frozen from validation (data/predictions/phase4/smoothing_selected.json)."))
+        "Settings frozen from validation (data/predictions/phase4/smoothing_selected.json). Founder-bootstrap "
+        "CIs and paired Δ from evaluate.py:\n\n" + to_md(show)))
     print(to_md(res.round(3)))
 
 

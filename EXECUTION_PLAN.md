@@ -542,6 +542,34 @@ tables.
    GATE table's combined-model validation figure (0.627) belongs to the 14:13 run; the paper should quote
    0.623 or explain the two runs (settings file for 13:26 not available; ask Cecilia whether they differ).
 
+4. *26 Nov, smoothing test run.* The first `shot_smoothing.py --test --confirm` stopped with an error before
+   scoring anything (the saved window "1" was read as text). Fixed the parsing only. The script was then
+   re-executed twice to add `evaluate.py` founder-bootstrap CIs and fix a table label; the predictions are
+   deterministic and the point estimates are identical to the first complete run. No setting changed.
+
+#### Phase 4 test results (26 Nov, single run; post-GATE)
+
+Integrity: all frozen validation selections reproduced before predicting; the 48 raw / founder probe and
+probe + zero-shot runs reproduce the published GATE test tables exactly; zero-shot and the combined
+model's unsmoothed scores reproduce too. Full tables: `results/tables/phase4/test/summary.md` and
+`results/tables/phase4/smoothing_test.md`.
+
+| Pre-registered claim (4.4), at the selection point | Random test | Targeted test | Verdict |
+|---|---|---|---|
+| Probe, identity directions k = 44 vs raw (K = all) | 0.379 vs 0.580 (Δ −20.1 [−29.9, −9.8]) | 0.410 vs 0.531 (Δ −12.1) | **Fails**: hurts |
+| Probe + zero-shot, k = 8 re-centred vs raw (K = all) | 0.585 vs 0.605 | 0.586 vs 0.605 | **Fails** |
+| Tip-Adapter, k = 8 re-centred, `zsoftmax` vs raw (K = all) | 0.559 vs 0.536 (Δ +2.3 [−2.4, +7.1]) | 0.577 vs 0.578 | **Fails** (PCA 0.575 / 0.589 and random 0.568 / 0.585 are higher) |
+| "The memory works" (≥ 5% changed and beats zero-shot) | 4.8% changed; 0.559 < 0.562 | 5.5% changed; 0.577 < 0.589 | **Fails** |
+| Zero-shot, image + text projected, k = 4 (secondary) | 0.582 vs 0.562 (Δ +2.0 [−2.5, +7.4]) | 0.593 vs 0.589 | **Fails** (PCA 0.585 / 0.612 is higher) |
+| Smoothing, combined model (±1 s, self ×4) | 0.572 vs 0.597 (Δ −2.6 [−8.8, +1.6]) | 0.653 vs 0.651 (Δ +0.2 [−1.5, +1.5]) | **Not confirmed** |
+| Smoothing, zero-shot (same shot, self ×2) | 0.574 vs 0.562 (Δ +1.2 [−1.9, +4.0]) | 0.592 vs 0.589 (Δ +0.3) | Same direction on both; not significant |
+| Smoothing, probe + zero-shot + founder (±1 s, self ×2) | 0.576 vs 0.615 (Δ −3.9) | 0.634 vs 0.630 | **Not confirmed** |
+
+**Reading:** an informative null. The mechanism is real (identity explains 65% of CLIP face-feature variance,
+expression 2%; the memory's neighbours are the same person 99% of the time), but none of the three fixes
+improves test macro-F1 beyond what matched controls do; the validation gains (+1 to +4 points) were within
+selection noise. Report as post-GATE, with the diagnostic as the main contribution of Phase 4.
+
 ### Step 8 — Funding analysis (RQ2, exploratory)
 1. **Before scoring anything:** record D1 (window) and the exact feature list and covariates
    (pre-registration note in this file).

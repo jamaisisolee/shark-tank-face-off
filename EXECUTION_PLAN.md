@@ -503,11 +503,20 @@ Score = zero-shot logits (unchanged, 100 · cos with the frozen prompts) + α ·
 
 | Item | Selected | Validation macro-F1 |
 |---|---|---|
-| Probe: k, re-centring | — | — |
-| Probe + zero-shot: k, re-centring | — | — |
-| Tip-Adapter: k, re-centring, vote option | — | — |
-| Zero-shot (secondary): k, re-centring | — | — |
+| Probe: k, re-centring | k = 44, off | 0.516 |
+| Probe + zero-shot: k, re-centring | k = 8, on | 0.587 |
+| Tip-Adapter: k, re-centring, vote option | k = 8, on, `zsoftmax` | 0.578 |
+| Zero-shot (secondary): k, re-centring | k = 4, off | 0.596 |
 | Shot smoothing: window, w_self, adopted? | zero-shot: same shot, w_self 2, adopted · probe + zero-shot + founder (λ 0.1, w 0.75): ±1 s, w_self 2, adopted (+0.011) · combined: ±1 s, w_self 4, adopted | 0.554 → 0.578 · 0.578 → 0.589 · 0.623 → 0.658 |
+
+**Frozen 26 Nov, before any Phase 4 test score.** Per-K hyperparameters (λ, w; α, τ, m) are the
+validation selections in `results/tables/phase4/subspace_Kcurve_validation.csv` and
+`memory_validation_none_founder.csv`; `scripts/phase4_test.py` re-derives them with the GATE rule and stops
+unless they reproduce those tables exactly. Test protocol: one run of `phase4_test.py --confirm` (identity
+directions, matched controls, new memory voting, zero-shot projection) and one run of
+`shot_smoothing.py --test --confirm`; scored with `evaluate.py` on both test sets; claims judged by the
+rules in 4.4. As an integrity check the raw and founder probe runs must reproduce the published GATE test
+tables.
 
 **Phase 4 deviations** (each recorded when it happened)
 1. *26 Nov, input file (before any selection was used).* The feature file at

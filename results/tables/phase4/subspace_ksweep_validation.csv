@@ -1,0 +1,189 @@
+config,mode,k,recentre,method,macro_F1_mean,macro_F1_sd,setting,changed,fixed,broken
+none,none,0,False,probe,0.5062780943780115,0.0,λ=0.1,,,
+none,none,0,False,probe+zeroshot,0.5742371576449538,0.0,"λ=0.001, w=0.9",,,
+none,none,0,False,tip_adapter:exp,0.5541710524469146,0.0,"exp: α=0.01, β=24",0.0,0.0,0.0
+none,none,0,False,tip_adapter:zsoftmax,0.5589223549499661,0.0,"zsoftmax: α=1, τ=0.5, m=20",0.102,0.026,0.05
+founder,founder,0,False,probe,0.5290824196778535,0.0,λ=1,,,
+founder,founder,0,False,probe+zeroshot,0.578211013422734,0.0,"λ=0.1, w=0.75",,,
+founder,founder,0,False,tip_adapter:exp,0.5593889812984061,0.0,"exp: α=3, β=12",0.02,0.008,0.008
+founder,founder,0,False,tip_adapter:zsoftmax,0.5635442867673593,0.0,"zsoftmax: α=0.5, τ=0.25, m=20",0.07,0.026,0.032
+subspace:k=4,subspace,4,False,probe,0.4993056386846058,0.0,λ=0.1,,,
+subspace:k=4,subspace,4,False,probe+zeroshot,0.5810695140922492,0.0,"λ=1, w=0.75",,,
+subspace:k=4,subspace,4,False,tip_adapter:exp,0.5541710524469146,0.0,"exp: α=0.01, β=32",0.0,0.0,0.0
+subspace:k=4,subspace,4,False,tip_adapter:zsoftmax,0.5660682337725362,0.0,"zsoftmax: α=0.125, τ=0.125, m=5",0.036,0.016,0.012
+subspace:k=4,subspace,4,False,zeroshot_proj,0.5962661932354474,0.0,,,,
+subspace:k=4:rc,subspace,4,True,probe,0.5020980256562273,0.0,λ=0.1,,,
+subspace:k=4:rc,subspace,4,True,probe+zeroshot,0.5823400593345831,0.0,"λ=1, w=0.75",,,
+subspace:k=4:rc,subspace,4,True,tip_adapter:exp,0.5555722229156008,0.0,"exp: α=5, β=12",0.004,0.002,0.002
+subspace:k=4:rc,subspace,4,True,tip_adapter:zsoftmax,0.5613685686533378,0.0,"zsoftmax: α=0.25, τ=0.125, m=20",0.03,0.014,0.008
+subspace:k=4:rc,subspace,4,True,zeroshot_proj,0.4059099808825306,0.0,,,,
+subspace:k=8,subspace,8,False,probe,0.5029604044380056,0.0,λ=0.1,,,
+subspace:k=8,subspace,8,False,probe+zeroshot,0.584342303831582,0.0,"λ=0.001, w=0.9",,,
+subspace:k=8,subspace,8,False,tip_adapter:exp,0.5541710524469146,0.0,"exp: α=0.01, β=50",0.0,0.0,0.0
+subspace:k=8,subspace,8,False,tip_adapter:zsoftmax,0.5650493094994424,0.0,"zsoftmax: α=0.25, τ=0.25, m=5",0.068,0.02,0.03
+subspace:k=8,subspace,8,False,zeroshot_proj,0.5886707453730481,0.0,,,,
+subspace:k=8:rc,subspace,8,True,probe,0.49875823841557493,0.0,λ=0.1,,,
+subspace:k=8:rc,subspace,8,True,probe+zeroshot,0.5869335933597566,0.0,"λ=0.1, w=0.9",,,
+subspace:k=8:rc,subspace,8,True,tip_adapter:exp,0.5604433768210336,0.0,"exp: α=5, β=8",0.088,0.03,0.046
+subspace:k=8:rc,subspace,8,True,tip_adapter:zsoftmax,0.5781796507253114,0.0,"zsoftmax: α=0.25, τ=0.125, m=5",0.06,0.032,0.018
+subspace:k=8:rc,subspace,8,True,zeroshot_proj,0.40498312087328636,0.0,,,,
+subspace:k=16,subspace,16,False,probe,0.45895578865177206,0.0,λ=0.1,,,
+subspace:k=16,subspace,16,False,probe+zeroshot,0.5778677468768467,0.0,"λ=1, w=0.9",,,
+subspace:k=16,subspace,16,False,tip_adapter:exp,0.5541710524469146,0.0,"exp: α=0.01, β=50",0.0,0.0,0.0
+subspace:k=16,subspace,16,False,tip_adapter:zsoftmax,0.5670650551657765,0.0,"zsoftmax: α=0.25, τ=0.125, m=1",0.066,0.028,0.028
+subspace:k=16,subspace,16,False,zeroshot_proj,0.5718268882943838,0.0,,,,
+subspace:k=16:rc,subspace,16,True,probe,0.47040481553911834,0.0,λ=1,,,
+subspace:k=16:rc,subspace,16,True,probe+zeroshot,0.581703190019114,0.0,"λ=0.01, w=0.9",,,
+subspace:k=16:rc,subspace,16,True,tip_adapter:exp,0.5576522012691427,0.0,"exp: α=2, β=8",0.05,0.016,0.028
+subspace:k=16:rc,subspace,16,True,tip_adapter:zsoftmax,0.5730157112728843,0.0,"zsoftmax: α=1, τ=0.125, m=20",0.12,0.052,0.054
+subspace:k=16:rc,subspace,16,True,zeroshot_proj,0.38857217632550406,0.0,,,,
+subspace:k=24,subspace,24,False,probe,0.4634765818976345,0.0,λ=1,,,
+subspace:k=24,subspace,24,False,probe+zeroshot,0.5797964768798887,0.0,"λ=1, w=0.9",,,
+subspace:k=24,subspace,24,False,tip_adapter:exp,0.5618210277825713,0.0,"exp: α=10, β=50",0.122,0.038,0.064
+subspace:k=24,subspace,24,False,tip_adapter:zsoftmax,0.5757232569159888,0.0,"zsoftmax: α=1, τ=1, m=20",0.102,0.046,0.044
+subspace:k=24,subspace,24,False,zeroshot_proj,0.5391291135820973,0.0,,,,
+subspace:k=24:rc,subspace,24,True,probe,0.474772634738618,0.0,λ=1,,,
+subspace:k=24:rc,subspace,24,True,probe+zeroshot,0.5852355873264459,0.0,"λ=1, w=0.75",,,
+subspace:k=24:rc,subspace,24,True,tip_adapter:exp,0.5658412264580928,0.0,"exp: α=3, β=8",0.076,0.03,0.036
+subspace:k=24:rc,subspace,24,True,tip_adapter:zsoftmax,0.5704507533877647,0.0,"zsoftmax: α=0.5, τ=0.125, m=20",0.076,0.034,0.036
+subspace:k=24:rc,subspace,24,True,zeroshot_proj,0.4022081882097325,0.0,,,,
+subspace:k=32,subspace,32,False,probe,0.47691181231176555,0.0,λ=0.1,,,
+subspace:k=32,subspace,32,False,probe+zeroshot,0.5794086302486878,0.0,"λ=0.1, w=0.9",,,
+subspace:k=32,subspace,32,False,tip_adapter:exp,0.5543477582764483,0.0,"exp: α=0.1, β=3",0.098,0.036,0.05
+subspace:k=32,subspace,32,False,tip_adapter:zsoftmax,0.5592558247448004,0.0,"zsoftmax: α=0.25, τ=2, m=20",0.04,0.014,0.02
+subspace:k=32,subspace,32,False,zeroshot_proj,0.536281179138322,0.0,,,,
+subspace:k=32:rc,subspace,32,True,probe,0.48879016221873367,0.0,λ=1,,,
+subspace:k=32:rc,subspace,32,True,probe+zeroshot,0.584966585992436,0.0,"λ=1, w=0.5",,,
+subspace:k=32:rc,subspace,32,True,tip_adapter:exp,0.5603796459242016,0.0,"exp: α=3, β=8",0.064,0.022,0.032
+subspace:k=32:rc,subspace,32,True,tip_adapter:zsoftmax,0.5644455834961645,0.0,"zsoftmax: α=2, τ=0.25, m=20",0.178,0.068,0.092
+subspace:k=32:rc,subspace,32,True,zeroshot_proj,0.39488357134597596,0.0,,,,
+subspace:k=44,subspace,44,False,probe,0.5159543258884693,0.0,λ=0.1,,,
+subspace:k=44,subspace,44,False,probe+zeroshot,0.5754240185964622,0.0,"λ=0.1, w=0.5",,,
+subspace:k=44,subspace,44,False,tip_adapter:exp,0.5604402755300137,0.0,"exp: α=0.3, β=1",0.116,0.052,0.052
+subspace:k=44,subspace,44,False,tip_adapter:zsoftmax,0.562369329235358,0.0,"zsoftmax: α=0.25, τ=0.125, m=1",0.072,0.03,0.028
+subspace:k=44,subspace,44,False,zeroshot_proj,0.5502235242875322,0.0,,,,
+subspace:k=44:rc,subspace,44,True,probe,0.5129228486527924,0.0,λ=0.1,,,
+subspace:k=44:rc,subspace,44,True,probe+zeroshot,0.5825563426399183,0.0,"λ=1, w=0.75",,,
+subspace:k=44:rc,subspace,44,True,tip_adapter:exp,0.5628300376343364,0.0,"exp: α=3, β=8",0.082,0.028,0.04
+subspace:k=44:rc,subspace,44,True,tip_adapter:zsoftmax,0.55632282331755,0.0,"zsoftmax: α=2, τ=1, m=all",0.096,0.03,0.052
+subspace:k=44:rc,subspace,44,True,zeroshot_proj,0.41815671972899177,0.0,,,,
+pca:k=4,pca,4,False,probe,0.4784137797898264,0.0,λ=0.1,,,
+pca:k=4,pca,4,False,probe+zeroshot,0.5807274472074073,0.0,"λ=0.001, w=0.9",,,
+pca:k=4,pca,4,False,tip_adapter:exp,0.5541710524469146,0.0,"exp: α=0.01, β=24",0.0,0.0,0.0
+pca:k=4,pca,4,False,tip_adapter:zsoftmax,0.5624257982135878,0.0,"zsoftmax: α=0.125, τ=1, m=5",0.028,0.014,0.01
+pca:k=4,pca,4,False,zeroshot_proj,0.5764532469878512,0.0,,,,
+pca:k=4:rc,pca,4,True,probe,0.4818925880820765,0.0,λ=1,,,
+pca:k=4:rc,pca,4,True,probe+zeroshot,0.5842410073540663,0.0,"λ=0.01, w=0.9",,,
+pca:k=4:rc,pca,4,True,tip_adapter:exp,0.5546312872061269,0.0,"exp: α=2, β=12",0.002,0.0,0.0
+pca:k=4:rc,pca,4,True,tip_adapter:zsoftmax,0.5617520233179458,0.0,"zsoftmax: α=0.5, τ=1, m=20",0.058,0.024,0.022
+pca:k=4:rc,pca,4,True,zeroshot_proj,0.42486218437689804,0.0,,,,
+pca:k=8,pca,8,False,probe,0.4732161110889854,0.0,λ=1,,,
+pca:k=8,pca,8,False,probe+zeroshot,0.5816754027021621,0.0,"λ=0.1, w=0.9",,,
+pca:k=8,pca,8,False,tip_adapter:exp,0.5541710524469146,0.0,"exp: α=0.01, β=50",0.0,0.0,0.0
+pca:k=8,pca,8,False,tip_adapter:zsoftmax,0.5665911084935913,0.0,"zsoftmax: α=0.25, τ=0.125, m=20",0.05,0.02,0.018
+pca:k=8,pca,8,False,zeroshot_proj,0.5627976646418206,0.0,,,,
+pca:k=8:rc,pca,8,True,probe,0.48910575903197184,0.0,λ=1,,,
+pca:k=8:rc,pca,8,True,probe+zeroshot,0.5915779059699354,0.0,"λ=0.1, w=0.9",,,
+pca:k=8:rc,pca,8,True,tip_adapter:exp,0.5590971134445041,0.0,"exp: α=0.1, β=3",0.044,0.016,0.02
+pca:k=8:rc,pca,8,True,tip_adapter:zsoftmax,0.5639262270443463,0.0,"zsoftmax: α=0.125, τ=4, m=20",0.036,0.018,0.012
+pca:k=8:rc,pca,8,True,zeroshot_proj,0.39754274516551896,0.0,,,,
+pca:k=16,pca,16,False,probe,0.4554765788688234,0.0,λ=1,,,
+pca:k=16,pca,16,False,probe+zeroshot,0.574881992951385,0.0,"λ=0.01, w=0.9",,,
+pca:k=16,pca,16,False,tip_adapter:exp,0.5541710524469146,0.0,"exp: α=0.01, β=50",0.0,0.0,0.0
+pca:k=16,pca,16,False,tip_adapter:zsoftmax,0.5603712006840998,0.0,"zsoftmax: α=0.25, τ=0.125, m=1",0.076,0.03,0.026
+pca:k=16,pca,16,False,zeroshot_proj,0.5435065635399975,0.0,,,,
+pca:k=16:rc,pca,16,True,probe,0.4576163741290526,0.0,λ=1,,,
+pca:k=16:rc,pca,16,True,probe+zeroshot,0.5835237894855587,0.0,"λ=1, w=0.75",,,
+pca:k=16:rc,pca,16,True,tip_adapter:exp,0.5541710524469146,0.0,"exp: α=0.01, β=8",0.0,0.0,0.0
+pca:k=16:rc,pca,16,True,tip_adapter:zsoftmax,0.5703362889654443,0.0,"zsoftmax: α=0.25, τ=0.125, m=1",0.066,0.034,0.024
+pca:k=16:rc,pca,16,True,zeroshot_proj,0.3943940768633744,0.0,,,,
+pca:k=24,pca,24,False,probe,0.3843277833107757,0.0,λ=1,,,
+pca:k=24,pca,24,False,probe+zeroshot,0.575317437352599,0.0,"λ=1, w=0.75",,,
+pca:k=24,pca,24,False,tip_adapter:exp,0.5559350659451772,0.0,"exp: α=3, β=50",0.032,0.014,0.016
+pca:k=24,pca,24,False,tip_adapter:zsoftmax,0.5609050678435422,0.0,"zsoftmax: α=0.125, τ=0.125, m=5",0.024,0.01,0.006
+pca:k=24,pca,24,False,zeroshot_proj,0.41456149281591803,0.0,,,,
+pca:k=24:rc,pca,24,True,probe,0.39592590698589863,0.0,λ=1,,,
+pca:k=24:rc,pca,24,True,probe+zeroshot,0.5776049852019027,0.0,"λ=1, w=0.75",,,
+pca:k=24:rc,pca,24,True,tip_adapter:exp,0.5573450330377915,0.0,"exp: α=0.1, β=1",0.07,0.03,0.034
+pca:k=24:rc,pca,24,True,tip_adapter:zsoftmax,0.5742670154566352,0.0,"zsoftmax: α=0.125, τ=0.125, m=1",0.04,0.022,0.01
+pca:k=24:rc,pca,24,True,zeroshot_proj,0.35415107133665524,0.0,,,,
+pca:k=32,pca,32,False,probe,0.3102443158963357,0.0,λ=1,,,
+pca:k=32,pca,32,False,probe+zeroshot,0.5601227064927232,0.0,"λ=1, w=0.75",,,
+pca:k=32,pca,32,False,tip_adapter:exp,0.5565945490579912,0.0,"exp: α=0.1, β=8",0.062,0.038,0.018
+pca:k=32,pca,32,False,tip_adapter:zsoftmax,0.5605847564508982,0.0,"zsoftmax: α=0.125, τ=0.125, m=1",0.04,0.018,0.01
+pca:k=32,pca,32,False,zeroshot_proj,0.32946150328154084,0.0,,,,
+pca:k=32:rc,pca,32,True,probe,0.3166779394078564,0.0,λ=1,,,
+pca:k=32:rc,pca,32,True,probe+zeroshot,0.5591031385502878,0.0,"λ=1, w=0.75",,,
+pca:k=32:rc,pca,32,True,tip_adapter:exp,0.5541710524469146,0.0,"exp: α=0.01, β=8",0.0,0.0,0.0
+pca:k=32:rc,pca,32,True,tip_adapter:zsoftmax,0.56480165299552,0.0,"zsoftmax: α=0.25, τ=0.125, m=1",0.066,0.028,0.018
+pca:k=32:rc,pca,32,True,zeroshot_proj,0.32539790771557286,0.0,,,,
+pca:k=44,pca,44,False,probe,0.3249838189523223,0.0,λ=0.001,,,
+pca:k=44,pca,44,False,probe+zeroshot,0.5527863165188599,0.0,"λ=1, w=0.75",,,
+pca:k=44,pca,44,False,tip_adapter:exp,0.5561936741702684,0.0,"exp: α=0.1, β=16",0.046,0.032,0.01
+pca:k=44,pca,44,False,tip_adapter:zsoftmax,0.5560691072159976,0.0,"zsoftmax: α=0.25, τ=0.125, m=1",0.07,0.03,0.026
+pca:k=44,pca,44,False,zeroshot_proj,0.3505306385129871,0.0,,,,
+pca:k=44:rc,pca,44,True,probe,0.32947319064456976,0.0,λ=0.001,,,
+pca:k=44:rc,pca,44,True,probe+zeroshot,0.5608739656586547,0.0,"λ=1, w=0.75",,,
+pca:k=44:rc,pca,44,True,tip_adapter:exp,0.5541710524469146,0.0,"exp: α=0.01, β=8",0.0,0.0,0.0
+pca:k=44:rc,pca,44,True,tip_adapter:zsoftmax,0.5624578895539755,0.0,"zsoftmax: α=0.25, τ=8, m=20",0.062,0.03,0.022
+pca:k=44:rc,pca,44,True,zeroshot_proj,0.27993901064401727,0.0,,,,
+randdir:k=4,randdir,4,False,probe,0.5067618981085947,0.0023654327207320238,λ=1,,,
+randdir:k=4,randdir,4,False,probe+zeroshot,0.5720962316097778,0.001692101407346533,"λ=0.1, w=0.75",,,
+randdir:k=4,randdir,4,False,tip_adapter:exp,0.5541710524469146,0.0,"exp: α=0.01, β=24",0.0,0.0,0.0
+randdir:k=4,randdir,4,False,tip_adapter:zsoftmax,0.5585708560662572,0.0004232777714132663,"zsoftmax: α=0.0625, τ=8, m=all",0.0124,0.004,0.0024000000000000002
+randdir:k=4,randdir,4,False,zeroshot_proj,0.5352112982584504,0.01078351593507516,,,,
+randdir:k=4:rc,randdir,4,True,probe,0.5080122167950675,0.0026472680739546796,λ=1,,,
+randdir:k=4:rc,randdir,4,True,probe+zeroshot,0.5749028902878373,0.004444335285495631,"λ=0.001, w=0.9",,,
+randdir:k=4:rc,randdir,4,True,tip_adapter:exp,0.5555563860004513,0.00023293972396100574,"exp: α=0.03, β=1",0.034800000000000005,0.01,0.016
+randdir:k=4:rc,randdir,4,True,tip_adapter:zsoftmax,0.5543726737388892,0.0,"zsoftmax: α=0.0625, τ=0.125, m=1",0.014000000000000002,0.004,0.008
+randdir:k=4:rc,randdir,4,True,zeroshot_proj,0.4310449759414216,0.005116220159886203,,,,
+randdir:k=8,randdir,8,False,probe,0.5072329114050884,0.009000272977391421,λ=1,,,
+randdir:k=8,randdir,8,False,probe+zeroshot,0.5716263270659256,0.00470236265846355,"λ=0.001, w=0.9",,,
+randdir:k=8,randdir,8,False,tip_adapter:exp,0.5541710524469146,0.0,"exp: α=0.01, β=24",0.0,0.0,0.0
+randdir:k=8,randdir,8,False,tip_adapter:zsoftmax,0.5583592171805506,0.0005184072797124593,"zsoftmax: α=0.0625, τ=8, m=all",0.0128,0.004,0.0028
+randdir:k=8,randdir,8,False,zeroshot_proj,0.5401420831743129,0.009300065490206401,,,,
+randdir:k=8:rc,randdir,8,True,probe,0.5099655040654753,0.002433308340955678,λ=1,,,
+randdir:k=8:rc,randdir,8,True,probe+zeroshot,0.5765401319681279,0.0053747933867884885,"λ=0.001, w=0.9",,,
+randdir:k=8:rc,randdir,8,True,tip_adapter:exp,0.5555563860004513,0.00023293972396100577,"exp: α=0.03, β=1",0.034800000000000005,0.01,0.016
+randdir:k=8:rc,randdir,8,True,tip_adapter:zsoftmax,0.5551069205651158,0.0017953684562535411,"zsoftmax: α=0.0625, τ=0.125, m=1",0.0156,0.0048000000000000004,0.0088
+randdir:k=8:rc,randdir,8,True,zeroshot_proj,0.43618979447627504,0.0026585670188375692,,,,
+randdir:k=16,randdir,16,False,probe,0.5080363990277112,0.007060803413270448,λ=1,,,
+randdir:k=16,randdir,16,False,probe+zeroshot,0.5705554112415246,0.004404821057501428,"λ=0.01, w=0.9",,,
+randdir:k=16,randdir,16,False,tip_adapter:exp,0.5541710524469146,0.0,"exp: α=0.01, β=24",0.0,0.0,0.0
+randdir:k=16,randdir,16,False,tip_adapter:zsoftmax,0.5602199763089759,0.001962719042619893,"zsoftmax: α=0.25, τ=0.25, m=5",0.0496,0.014000000000000002,0.021599999999999998
+randdir:k=16,randdir,16,False,zeroshot_proj,0.5414990144615528,0.024333838982303214,,,,
+randdir:k=16:rc,randdir,16,True,probe,0.5080941297325086,0.007048586408901116,λ=1,,,
+randdir:k=16:rc,randdir,16,True,probe+zeroshot,0.5725480579536859,0.007935545093804381,"λ=0.01, w=0.9",,,
+randdir:k=16:rc,randdir,16,True,tip_adapter:exp,0.5554443251351293,0.00038355988188964747,"exp: α=0.03, β=1",0.03560000000000001,0.01,0.0164
+randdir:k=16:rc,randdir,16,True,tip_adapter:zsoftmax,0.5552533872505421,0.004918594168899323,"zsoftmax: α=0.5, τ=0.125, m=20",0.05519999999999999,0.0184,0.0248
+randdir:k=16:rc,randdir,16,True,zeroshot_proj,0.43027649502040377,0.010566674987487083,,,,
+randdir:k=24,randdir,24,False,probe,0.5081033793059976,0.0044753067194297684,λ=1,,,
+randdir:k=24,randdir,24,False,probe+zeroshot,0.5706575694598864,0.005801725232098978,"λ=0.001, w=0.9",,,
+randdir:k=24,randdir,24,False,tip_adapter:exp,0.5541710524469146,0.0,"exp: α=0.01, β=24",0.0,0.0,0.0
+randdir:k=24,randdir,24,False,tip_adapter:zsoftmax,0.5603173645017325,0.0023913479939310536,"zsoftmax: α=0.25, τ=0.5, m=5",0.0496,0.013600000000000001,0.021199999999999997
+randdir:k=24,randdir,24,False,zeroshot_proj,0.5429617737954247,0.02516601698589664,,,,
+randdir:k=24:rc,randdir,24,True,probe,0.5107224314914272,0.0073494512583077405,λ=1,,,
+randdir:k=24:rc,randdir,24,True,probe+zeroshot,0.5743277391436707,0.00518329113776183,"λ=0.001, w=0.9",,,
+randdir:k=24:rc,randdir,24,True,tip_adapter:exp,0.5548207819147334,0.0005305018890020451,"exp: α=10, β=16",0.0012000000000000001,0.0012000000000000001,0.0
+randdir:k=24:rc,randdir,24,True,tip_adapter:zsoftmax,0.5547685902995686,0.00635454014984341,"zsoftmax: α=0.5, τ=0.125, m=20",0.053200000000000004,0.017599999999999998,0.0236
+randdir:k=24:rc,randdir,24,True,zeroshot_proj,0.4301184834432107,0.007045941034965506,,,,
+randdir:k=32,randdir,32,False,probe,0.5071944283556302,0.004412787432081555,λ=1,,,
+randdir:k=32,randdir,32,False,probe+zeroshot,0.5687033920430903,0.00459210537676062,"λ=0.001, w=0.9",,,
+randdir:k=32,randdir,32,False,tip_adapter:exp,0.5541710524469146,0.0,"exp: α=0.01, β=24",0.0,0.0,0.0
+randdir:k=32,randdir,32,False,tip_adapter:zsoftmax,0.5574155559290359,0.0013909308966084534,"zsoftmax: α=0.0625, τ=8, m=all",0.013600000000000001,0.004,0.0036000000000000003
+randdir:k=32,randdir,32,False,zeroshot_proj,0.5392409964818942,0.0291403900258119,,,,
+randdir:k=32:rc,randdir,32,True,probe,0.5091893354258998,0.008572865884182705,λ=1,,,
+randdir:k=32:rc,randdir,32,True,probe+zeroshot,0.5720402061123384,0.007358409781662337,"λ=0.01, w=0.9",,,
+randdir:k=32:rc,randdir,32,True,tip_adapter:exp,0.5554428143929572,0.0005894867850572719,"exp: α=0.03, β=1",0.0356,0.01,0.0164
+randdir:k=32:rc,randdir,32,True,tip_adapter:zsoftmax,0.555556201308491,0.005969937959342848,"zsoftmax: α=0.5, τ=0.125, m=20",0.0548,0.0184,0.024
+randdir:k=32:rc,randdir,32,True,zeroshot_proj,0.4257436919099602,0.00860182254324237,,,,
+randdir:k=44,randdir,44,False,probe,0.5106918745135075,0.0075705703526205,λ=1,,,
+randdir:k=44,randdir,44,False,probe+zeroshot,0.5699573693881399,0.003072596385173258,"λ=0.1, w=0.75",,,
+randdir:k=44,randdir,44,False,tip_adapter:exp,0.5541710524469146,0.0,"exp: α=0.01, β=24",0.0,0.0,0.0
+randdir:k=44,randdir,44,False,tip_adapter:zsoftmax,0.55729165692521,0.0017810990159197557,"zsoftmax: α=0.25, τ=0.125, m=5",0.0484,0.0124,0.022799999999999997
+randdir:k=44,randdir,44,False,zeroshot_proj,0.5362651902063789,0.027968939499783456,,,,
+randdir:k=44:rc,randdir,44,True,probe,0.5145841726381213,0.007814714083768473,λ=1,,,
+randdir:k=44:rc,randdir,44,True,probe+zeroshot,0.5711356459417103,0.0042215757459852675,"λ=0.1, w=0.75",,,
+randdir:k=44:rc,randdir,44,True,tip_adapter:exp,0.5552539348932792,0.0,"exp: α=10, β=16",0.002,0.002,0.0
+randdir:k=44:rc,randdir,44,True,tip_adapter:zsoftmax,0.5580784578336128,0.003600664333900462,"zsoftmax: α=0.5, τ=0.125, m=20",0.056799999999999996,0.019200000000000002,0.0248
+randdir:k=44:rc,randdir,44,True,zeroshot_proj,0.42897728132887075,0.008467543782326564,,,,

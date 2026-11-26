@@ -1,0 +1,21 @@
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Features & \makecell{Cos.\ same\\founder} & \makecell{Cos.\ diff.\ founder,\\same expr.} & \makecell{NN same\\person (\%)} & \makecell{Vote\\acc.\ (\%)} & \makecell{$\eta^2$ founder /\\expression (\%)} \\
+\midrule
+raw & 0.88 & 0.68 & 99 & 44 & 65 / 2.0 \\
+founder mean (GATE) & 0.03 & 0.02 & 51 & 57 & 7 / 2.4 \\
+global mean (control) & 0.64 & 0.00 & 99 & 49 & 65 / 2.1 \\
+random founder (control) (10 seeds) & 0.77 & -0.00 & 100 & 46 & 78 / 1.7 \\
+identity directions (ours) (k=4) & 0.88 & 0.74 & 99 & 49 & 57 / 2.0 \\
+PCA directions (control) (k=4) & 0.89 & 0.74 & 99 & 50 & 61 / 2.0 \\
+random directions (control) (k=4) & 0.88 & 0.68 & 99 & 44 & 65 / 2.0 \\
+identity directions (ours) (k=8, re-centred) & 0.52 & 0.01 & 97 & 55 & 53 / 2.3 \\
+PCA directions (control) (k=8, re-centred) & 0.56 & 0.01 & 99 & 54 & 57 / 2.2 \\
+random directions (control) (k=8, re-centred) & 0.64 & 0.01 & 99 & 49 & 65 / 2.1 \\
+identity directions (ours) (k=44) & 0.90 & 0.86 & 41 & 59 & 30 / 2.2 \\
+PCA directions (control) (k=44) & 0.92 & 0.87 & 75 & 45 & 41 / 1.1 \\
+random directions (control) (k=44) & 0.88 & 0.68 & 99 & 45 & 65 / 2.0 \\
+\midrule
+Always neutral & & & & 62 & \\
+\bottomrule
+\end{tabular}

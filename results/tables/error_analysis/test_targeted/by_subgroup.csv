@@ -1,0 +1,66 @@
+run,factor,level,n,seeds,acc_mean,acc_sd,f1_mean,f1_sd,too_small
+zeroshot ViT-B-16 face K=0,all,all,620,1,0.6709677419354839,,0.588620434654713,,False
+zeroshot ViT-B-16 face K=0,talking,not talking,268,1,0.6977611940298507,,0.6028602429518718,,False
+zeroshot ViT-B-16 face K=0,talking,talking,352,1,0.6505681818181818,,0.5510312944523471,,False
+zeroshot ViT-B-16 face K=0,turned,facing camera,481,1,0.6632016632016632,,0.5924522147657625,,False
+zeroshot ViT-B-16 face K=0,turned,turned,139,1,0.697841726618705,,0.5229166666666667,,False
+zeroshot ViT-B-16 face K=0,occluded,not occluded,581,1,0.6764199655765921,,0.5909577737802969,,False
+zeroshot ViT-B-16 face K=0,occluded,occluded,39,1,0.5897435897435898,,0.5056390977443609,,False
+zeroshot ViT-B-16 face K=0,sharpness,blurry,184,1,0.6413043478260869,,0.5837173465877579,,False
+zeroshot ViT-B-16 face K=0,sharpness,medium,216,1,0.7129629629629629,,0.5887544600231167,,False
+zeroshot ViT-B-16 face K=0,sharpness,sharp,220,1,0.6545454545454545,,0.5016820723571919,,False
+zeroshot ViT-B-16 face K=0,face_size,small,174,1,0.5977011494252874,,0.4981837606837607,,False
+zeroshot ViT-B-16 face K=0,face_size,medium,211,1,0.7345971563981043,,0.6532584449882128,,False
+zeroshot ViT-B-16 face K=0,face_size,large,235,1,0.6680851063829787,,0.5562852540781233,,False
+tip_adapter+founder ViT-B-16 face K=all,all,all,620,1,0.667741935483871,,0.5879215386280928,,False
+tip_adapter+founder ViT-B-16 face K=all,talking,not talking,268,1,0.6940298507462687,,0.5927256085956103,,False
+tip_adapter+founder ViT-B-16 face K=all,talking,talking,352,1,0.6477272727272727,,0.5511483341033151,,False
+tip_adapter+founder ViT-B-16 face K=all,turned,facing camera,481,1,0.659043659043659,,0.5913781706936095,,False
+tip_adapter+founder ViT-B-16 face K=all,turned,turned,139,1,0.697841726618705,,0.5222643896268185,,False
+tip_adapter+founder ViT-B-16 face K=all,occluded,not occluded,581,1,0.6729776247848537,,0.5901268070983517,,False
+tip_adapter+founder ViT-B-16 face K=all,occluded,occluded,39,1,0.5897435897435898,,0.49922884133410445,,False
+tip_adapter+founder ViT-B-16 face K=all,sharpness,blurry,184,1,0.6467391304347826,,0.5871066689171458,,False
+tip_adapter+founder ViT-B-16 face K=all,sharpness,medium,216,1,0.7083333333333334,,0.5852655771195097,,False
+tip_adapter+founder ViT-B-16 face K=all,sharpness,sharp,220,1,0.6454545454545455,,0.5055195602526288,,False
+tip_adapter+founder ViT-B-16 face K=all,face_size,small,174,1,0.603448275862069,,0.501000400160064,,False
+tip_adapter+founder ViT-B-16 face K=all,face_size,medium,211,1,0.7251184834123223,,0.6455103850050659,,False
+tip_adapter+founder ViT-B-16 face K=all,face_size,large,235,1,0.6638297872340425,,0.5550191372777356,,False
+tip_adapter ViT-B-16 face K=all,all,all,620,1,0.6693548387096774,,0.5874548670835035,,False
+tip_adapter ViT-B-16 face K=all,talking,not talking,268,1,0.6940298507462687,,0.6007611880871653,,False
+tip_adapter ViT-B-16 face K=all,talking,talking,352,1,0.6505681818181818,,0.5510312944523471,,False
+tip_adapter ViT-B-16 face K=all,turned,facing camera,481,1,0.6611226611226612,,0.5909214005856309,,False
+tip_adapter ViT-B-16 face K=all,turned,turned,139,1,0.697841726618705,,0.5229166666666667,,False
+tip_adapter ViT-B-16 face K=all,occluded,not occluded,581,1,0.6746987951807228,,0.5896727525972754,,False
+tip_adapter ViT-B-16 face K=all,occluded,occluded,39,1,0.5897435897435898,,0.5056390977443609,,False
+tip_adapter ViT-B-16 face K=all,sharpness,blurry,184,1,0.6413043478260869,,0.5837173465877579,,False
+tip_adapter ViT-B-16 face K=all,sharpness,medium,216,1,0.7129629629629629,,0.5887544600231167,,False
+tip_adapter ViT-B-16 face K=all,sharpness,sharp,220,1,0.65,,0.49842388026972206,,False
+tip_adapter ViT-B-16 face K=all,face_size,small,174,1,0.5977011494252874,,0.4981837606837607,,False
+tip_adapter ViT-B-16 face K=all,face_size,medium,211,1,0.7298578199052133,,0.6484981235512937,,False
+tip_adapter ViT-B-16 face K=all,face_size,large,235,1,0.6680851063829787,,0.5562852540781233,,False
+emonet,all,all,620,1,0.45161290322580644,,0.4526221889131401,,False
+emonet,talking,not talking,268,1,0.6044776119402985,,0.5167807846768206,,False
+emonet,talking,talking,352,1,0.3352272727272727,,0.3443300908429378,,False
+emonet,turned,facing camera,481,1,0.4553014553014553,,0.4776174306734578,,False
+emonet,turned,turned,139,1,0.43884892086330934,,0.3414199113422199,,False
+emonet,occluded,not occluded,581,1,0.4509466437177281,,0.45597236773889793,,False
+emonet,occluded,occluded,39,1,0.46153846153846156,,0.4301470588235294,,False
+emonet,sharpness,blurry,184,1,0.4076086956521739,,0.38062721433469404,,False
+emonet,sharpness,medium,216,1,0.4861111111111111,,0.4896961316744071,,False
+emonet,sharpness,sharp,220,1,0.45454545454545453,,0.4783858998144712,,False
+emonet,face_size,small,174,1,0.39655172413793105,,0.3487361151842815,,False
+emonet,face_size,medium,211,1,0.44549763033175355,,0.4711027904168071,,False
+emonet,face_size,large,235,1,0.4978723404255319,,0.5197547772401709,,False
+fusion[stack+bias]:probe + zs:ViT-B-16/face/none + emonet/none ViT-B-16 face K=all,all,all,620,1,0.7161290322580646,,0.6510530670971325,,False
+fusion[stack+bias]:probe + zs:ViT-B-16/face/none + emonet/none ViT-B-16 face K=all,talking,not talking,268,1,0.7649253731343284,,0.6355224257875183,,False
+fusion[stack+bias]:probe + zs:ViT-B-16/face/none + emonet/none ViT-B-16 face K=all,talking,talking,352,1,0.6789772727272727,,0.6162166170203106,,False
+fusion[stack+bias]:probe + zs:ViT-B-16/face/none + emonet/none ViT-B-16 face K=all,turned,facing camera,481,1,0.7089397089397089,,0.661434381436065,,False
+fusion[stack+bias]:probe + zs:ViT-B-16/face/none + emonet/none ViT-B-16 face K=all,turned,turned,139,1,0.7410071942446043,,0.585923335923336,,False
+fusion[stack+bias]:probe + zs:ViT-B-16/face/none + emonet/none ViT-B-16 face K=all,occluded,not occluded,581,1,0.7056798623063684,,0.6399956190715173,,False
+fusion[stack+bias]:probe + zs:ViT-B-16/face/none + emonet/none ViT-B-16 face K=all,occluded,occluded,39,1,0.8717948717948718,,0.8396135265700482,,False
+fusion[stack+bias]:probe + zs:ViT-B-16/face/none + emonet/none ViT-B-16 face K=all,sharpness,blurry,184,1,0.7717391304347826,,0.7022815862662195,,False
+fusion[stack+bias]:probe + zs:ViT-B-16/face/none + emonet/none ViT-B-16 face K=all,sharpness,medium,216,1,0.6851851851851852,,0.6272311643617592,,False
+fusion[stack+bias]:probe + zs:ViT-B-16/face/none + emonet/none ViT-B-16 face K=all,sharpness,sharp,220,1,0.7,,0.6115109201575367,,False
+fusion[stack+bias]:probe + zs:ViT-B-16/face/none + emonet/none ViT-B-16 face K=all,face_size,small,174,1,0.7586206896551724,,0.6376497289118649,,False
+fusion[stack+bias]:probe + zs:ViT-B-16/face/none + emonet/none ViT-B-16 face K=all,face_size,medium,211,1,0.7014218009478673,,0.6352560785071184,,False
+fusion[stack+bias]:probe + zs:ViT-B-16/face/none + emonet/none ViT-B-16 face K=all,face_size,large,235,1,0.6978723404255319,,0.6457178303898979,,False

@@ -57,8 +57,14 @@ def memory_features(variant: str, feats: np.ndarray, row_of: pd.Series) -> np.nd
 
 
 def evaluate_grid(y, zs, q, draws):
-    """Yield one row per (vote option, grid point): mean/sd macro-F1 and share changed vs zero-shot."""
+    """Yield one row per (vote option, grid point): mean/sd macro-F1 and share changed vs zero-shot.
+
+    q     : query features (validation faces) in the memory's feature version, or one array per
+            draw (when the feature version itself is random, e.g. random directions)
+    draws : list of (stored-face features, class-balanced values)
+    """
     zs_pred = zs.argmax(axis=1)
+    qs = q if isinstance(q, list) else [q] * len(draws)
 
     def score(votes_per_draw, alpha):
         preds = [(zs + alpha * v).argmax(axis=1) for v in votes_per_draw]
@@ -69,7 +75,7 @@ def evaluate_grid(y, zs, q, draws):
                 "fixed": np.mean([np.mean((p == y) & (zs_pred != y)) for p in preds]),
                 "broken": np.mean([np.mean((p != y) & (zs_pred == y)) for p in preds])}
 
-    cos = [q @ keys.T for keys, _ in draws]
+    cos = [qq @ keys.T for qq, (keys, _) in zip(qs, draws)]
     for beta in BETAS:
         votes = [memory_votes(exp_weights(c, beta), vals) for c, (_, vals) in zip(cos, draws)]
         for alpha in ALPHAS:

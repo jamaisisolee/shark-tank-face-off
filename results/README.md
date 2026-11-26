@@ -29,6 +29,7 @@ The upstream tables are made by the pipeline (they need the features and predict
 | `figures/identity_norm.png` | Removing each founder's average face (ours) compared with three controls: none, global mean and random founder | §5 Identity normalisation |
 | `figures/confusion_test_targeted.png` | Row-normalised confusion matrices for zero-shot CLIP, EmoNet and the combined model on the targeted test | §5 Error analysis |
 | `figures/confusion_test_random.png` | The same on the random test | Appendix |
+| `figures/phase4_k_sweep.png` | Phase 4 (post-GATE, validation): macro-F1 against the number k of directions removed. Compares identity directions (ours) with top-variance (PCA) and random directions, for the probe, probe + zero-shot, Tip-Adapter and zero-shot with projected text | §5 Extension |
 
 ## Tables
 
@@ -41,6 +42,7 @@ The upstream tables are made by the pipeline (they need the features and predict
 | `tables/eval/validation/` | The validation scores the GATE settings were chosen from | Supporting (GATE) |
 | `tables/identity_norm.{csv,md,tex}` | Numbers in `identity_norm.png`; the `.tex` file is ready for `\input` | §5 Identity normalisation |
 | `tables/phase4/memory_validation_*.{csv,md}` | Phase 4.2 (post-GATE, validation only): GATE memory voting vs standardised-softmax voting, with the share of predictions the memory changes, fixes and breaks. Written by `scripts/phase4_memory.py` | §5 Extension (post-GATE) |
+| `tables/phase4/subspace_*` | Phase 4.1 (post-GATE, validation only): the k sweep for every feature version and method, the selected (k, re-centring) per method, and K curves at those settings with matched controls. Written by `scripts/phase4_identity_subspace.py` | §5 Extension (post-GATE) |
 | `tables/leakage/` | The same models with a random split versus a person-disjoint split. Scored on validation-sized data only (the test set is never used) | §5 Identity leakage |
 | `tables/error_analysis/<split>/` | Macro-F1 by subgroup (talking, turned head, occluded, sharpness, face size), per-class recall, and confusion counts | §5 Error analysis |
 | `tables/rq2/frozen_{primary,presentation}.*` | RQ2: does the frozen model's emotion score help predict a deal (ROC-AUC, 56 pitches, exploratory). `primary` uses faces from the presentation + Q&A; `presentation` uses the presentation only (robustness check) | Tab. `rq2` |

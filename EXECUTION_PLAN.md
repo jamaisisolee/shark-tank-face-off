@@ -509,7 +509,18 @@ Score = zero-shot logits (unchanged, 100 · cos with the frozen prompts) + α ·
 | Zero-shot (secondary): k, re-centring | — | — |
 | Shot smoothing: window, w_self, adopted? | — | — |
 
-**Phase 4 deviations:** none yet.
+**Phase 4 deviations** (each recorded when it happened)
+1. *26 Nov, input file (before any selection was used).* The feature file at
+   `data/features/clip_ViT-B-16_face.npy` on Alissa's laptop was a local recompute (float noise, row
+   cosine ≥ 0.9999 with the team's file) that flipped near-ties in the GATE α/β selection. It was replaced
+   by the team's GATE file (sha1 `219529bc…`); with it the GATE validation selection reproduces exactly
+   (zero-shot 0.554; founder-normalised α/β at every K identical to `preds_tip_adapter_test.csv`). The
+   recompute is kept in `data/features/local_recompute_2026-11-22/`. No grid or rule changed.
+2. *26 Nov, 4.2 grid edge rule.* The first `zsoftmax` run selected the low edges (α = 0.25, τ = 0.5) for
+   most settings, so both grids were extended once downwards as pre-registered: α adds {0.0625, 0.125},
+   τ adds {0.125, 0.25}. Some selections remain on the new α edge; no further extension. The GATE `exp`
+   grid is unchanged (it is the reproduction reference; its low edge α = 0.01 already means "memory off").
+   With m = 1 the temperature τ has no effect, so τ is not flagged as an edge there.
 
 ### Step 8 — Funding analysis (RQ2, exploratory)
 1. **Before scoring anything:** record D1 (window) and the exact feature list and covariates

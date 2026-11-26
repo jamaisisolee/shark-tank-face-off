@@ -40,6 +40,7 @@ The upstream tables are made by the pipeline (they need the features and predict
 | `tables/eval/zeroshot_views/<split>/` | Zero-shot CLIP on face vs wide crops. The face-vs-wide comparison for Tip-Adapter and the probe is in their own folders | Appendix, Tab. `crop_app` |
 | `tables/eval/validation/` | The validation scores the GATE settings were chosen from | Supporting (GATE) |
 | `tables/identity_norm.{csv,md,tex}` | Numbers in `identity_norm.png`; the `.tex` file is ready for `\input` | §5 Identity normalisation |
+| `tables/phase4/memory_validation_*.{csv,md}` | Phase 4.2 (post-GATE, validation only): GATE memory voting vs standardised-softmax voting, with the share of predictions the memory changes, fixes and breaks. Written by `scripts/phase4_memory.py` | §5 Extension (post-GATE) |
 | `tables/leakage/` | The same models with a random split versus a person-disjoint split. Scored on validation-sized data only (the test set is never used) | §5 Identity leakage |
 | `tables/error_analysis/<split>/` | Macro-F1 by subgroup (talking, turned head, occluded, sharpness, face size), per-class recall, and confusion counts | §5 Error analysis |
 | `tables/rq2/frozen_{primary,presentation}.*` | RQ2: does the frozen model's emotion score help predict a deal (ROC-AUC, 56 pitches, exploratory). `primary` uses faces from the presentation + Q&A; `presentation` uses the presentation only (robustness check) | Tab. `rq2` |

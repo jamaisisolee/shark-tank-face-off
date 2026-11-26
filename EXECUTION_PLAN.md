@@ -507,7 +507,7 @@ Score = zero-shot logits (unchanged, 100 · cos with the frozen prompts) + α ·
 | Probe + zero-shot: k, re-centring | — | — |
 | Tip-Adapter: k, re-centring, vote option | — | — |
 | Zero-shot (secondary): k, re-centring | — | — |
-| Shot smoothing: window, w_self, adopted? | — | — |
+| Shot smoothing: window, w_self, adopted? | zero-shot: same shot, w_self 2, adopted · probe + zero-shot + founder (λ 0.1, w 0.75): ±1 s, w_self 2, adopted (+0.011) · combined: ±1 s, w_self 2, adopted | 0.554 → 0.578 · 0.578 → 0.589 · 0.627 → 0.667 |
 
 **Phase 4 deviations** (each recorded when it happened)
 1. *26 Nov, input file (before any selection was used).* The feature file at
@@ -521,6 +521,14 @@ Score = zero-shot logits (unchanged, 100 · cos with the frozen prompts) + α ·
    τ adds {0.125, 0.25}. Some selections remain on the new α edge; no further extension. The GATE `exp`
    grid is unchanged (it is the reproduction reference; its low edge α = 0.01 already means "memory off").
    With m = 1 the temperature τ has no effect, so τ is not flagged as an edge there.
+3. *26 Nov, combined-model file (4.3).* `fusion_selected.csv` (dated 19 Nov, received 26 Nov) reproduces the
+   GATE on validation (0.627) but **not** the published test scores: as an integrity check of the frozen,
+   unsmoothed predictions it gives 0.619 / 0.669 (random / targeted) against 0.597 / 0.651 in
+   `results/tables/eval/headline/`; about 10 of 186 random-test predictions differ. Zero-shot reproduces its
+   published test scores exactly, so labels and face sets are identical: two versions of the frozen
+   combined model's predictions exist. To resolve with Cecilia before the smoothing test run. Smoothing
+   was selected on validation only; its test comparison is paired within one file, so it is unaffected.
+   (Also: the separate `eval/validation/` table lists the combined model at 0.623, an older rescoring.)
 
 ### Step 8 — Funding analysis (RQ2, exploratory)
 1. **Before scoring anything:** record D1 (window) and the exact feature list and covariates

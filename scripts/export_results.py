@@ -11,7 +11,7 @@ the repository. It makes no new choices and re-scores nothing: it only copies fi
     uv run python scripts/export_results.py
 
 What is copied (see results/README.md for which paper table or figure each file feeds):
-  results/tables/eval/<group>/<split>/   evaluate.py summaries (metrics, per-class, confusion)
+  results/tables/eval/<group>/<split>/   evaluate.py CSVs (metrics, per-class, confusion)
   results/tables/leakage/                leakage_check.py runs on ViT-B/16 features
   results/tables/error_analysis/<split>/ error_analysis.py summaries
   results/tables/rq2/                    rq2.py frozen runs: metrics only (not the --placeholder test runs)
@@ -43,8 +43,8 @@ FIG_SRC = ROOT / "figures"
 SOURCE_ROOTS = [ROOT / "data" / "results", ROOT]
 
 TABLE_GROUPS = {  # group -> glob patterns relative to the group folder
-    "eval": ["*/*/summary.md", "*/*/metrics.csv", "*/*/per_class.csv", "*/*/confusion.csv",
-             "validation/summary.md", "validation/metrics.csv", "validation/per_class.csv",
+    "eval": ["*/*/metrics.csv", "*/*/per_class.csv", "*/*/confusion.csv",
+             "validation/metrics.csv", "validation/per_class.csv",
              "validation/confusion.csv"],
     "leakage": ["ViT-B-16_*.md", "ViT-B-16_*.csv", "RN50_*.md", "RN50_*.csv"],
     "error_analysis": ["*/summary.md", "*/by_subgroup.csv", "*/recall_by_class.csv",

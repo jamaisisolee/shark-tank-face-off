@@ -1,14 +1,11 @@
 # Execution Plan
 
-Historical execution record for the data pipeline and experiments in
-[`Pitch_Affect_Funding_Revised_Proposal.md`](Pitch_Affect_Funding_Revised_Proposal.md).
-This file records **what was done and when decisions were made**; later findings and open
-paper work are in [`POST_PRESENTATION_UPDATE.md`](POST_PRESENTATION_UPDATE.md).
-For a plain-language explanation of every step and script, see
-[`PIPELINE_WALKTHROUGH.md`](PIPELINE_WALKTHROUGH.md) (local only — git-ignored).
+Historical execution record for the data pipeline and experiments.
+This file records **what was done and when decisions were made**; later findings and
+interpretive corrections are in [`results/README.md`](results/README.md).
+For the published result-to-script map, see [`results/README.md`](results/README.md).
 
-_The initial status snapshot is from 18 November 2026; later dated updates follow below.
-[`NEXT_STEPS.md`](NEXT_STEPS.md) and [`TOP_MARKS_PLAN.md`](TOP_MARKS_PLAN.md) are historical plans._
+_The initial status snapshot is from 18 November 2026; later dated updates follow below._
 
 ---
 
@@ -347,7 +344,7 @@ usable close-ups (Acton-type), review minutes per pitch. Decide D2 (Dataset B).
 support or validation founders only. No test face has been scored. After confirmation, the test
 sets are run **once** with exactly these settings; any later change is listed under "Deviations".
 Validation scores: `scripts/rescore_validation.py` → `evaluate.py` →
-`data/results/eval/{headline,tip_adapter,linear_probe}/validation/summary.md`
+`data/results/eval/{headline,tip_adapter,linear_probe}/validation/metrics.csv`
 (500 faces, 18 founders; 95% CIs from 2,000 founder bootstrap samples).
 
 **Frozen settings**

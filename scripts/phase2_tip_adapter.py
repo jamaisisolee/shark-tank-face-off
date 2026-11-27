@@ -1,5 +1,5 @@
 """Phase 2, steps 2/4/5: Tip-Adapter K-curve, identity normalisation vs controls, ablations.
-VALIDATION founders only (NEXT_STEPS.md section 2 and Phase 2; TOP_MARKS_PLAN section 4).
+VALIDATION founders only (see EXECUTION_PLAN.md for the frozen protocol).
 
 What the plan asks, and how this script does it:
   - Tip-Adapter at K = 1, 4, 8, 16, 32 (10 draws, <= 2 faces per founder per class; rare classes

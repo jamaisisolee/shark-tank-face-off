@@ -118,7 +118,7 @@ def scores(true: pd.Series, pred: pd.Series) -> dict[str, float]:
 
 
 def predictions_table(face_ids, probs, view, method, backbone, k, seed) -> pd.DataFrame:
-    """The team's shared predictions format (NEXT_STEPS.md, Phase 0):
+    """The team's shared predictions format:
     face_id, view, method, backbone, K, seed, p_neutral, p_happy, p_surprised, p_negative, pred
     """
     pred = pd.DataFrame(

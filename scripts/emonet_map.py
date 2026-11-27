@@ -1,6 +1,6 @@
 """Turn EmoNet's 8-class probabilities into our 4 classes and check them on validation faces.
 
-Mapping (decided BEFORE looking at any results, see NEXT_STEPS.md task B3 / decision D4):
+Mapping (decided BEFORE looking at any results; see EXECUTION_PLAN.md decision D4):
     neutral  -> neutral
     happy    -> happy
     surprise -> surprised

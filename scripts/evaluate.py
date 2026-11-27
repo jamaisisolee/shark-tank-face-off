@@ -1,4 +1,4 @@
-"""Evaluate prediction files: one scorer for every method (NEXT_STEPS Phase 1, Alissa).
+"""Evaluate prediction files: one scorer for every method.
 
 For every model run in the given prediction files, on one or more evaluation sets:
 
@@ -20,7 +20,7 @@ The Round 1 random test set and the targeted test set are always reported separa
 
 A run is one (method, backbone, view, K); files with a `norm` column (identity
 normalisation) get the norm added to the method name, e.g. `tip_adapter+founder`.
-Writes data/results/eval/<split>/metrics.csv, per_class.csv, confusion.csv, summary.md.
+Writes data/results/eval/<split>/metrics.csv, per_class.csv, confusion.csv.
 Test sets are run ONCE, after the GATE (EXECUTION_PLAN.md).
 """
 
@@ -164,7 +164,6 @@ def evaluate_split(preds: pd.DataFrame, split: str, ref: str | None, n_boot: int
         "## Recall by class", "", to_md(rec, index=True), "",
         "## Precision by class", "", to_md(prec, index=True), "",
     ])
-    (out / "summary.md").write_text(md)
     return md
 
 
@@ -181,7 +180,7 @@ def main():
     for split in args.split:
         out = (args.out or ROOT / "data" / "results" / "eval") / split
         print(evaluate_split(preds, split, args.ref, args.n_boot, out))
-        print(f"wrote {out.relative_to(ROOT) if out.is_relative_to(ROOT) else out}/ metrics.csv, per_class.csv, confusion.csv, summary.md\n")
+        print(f"wrote {out.relative_to(ROOT) if out.is_relative_to(ROOT) else out}/ metrics.csv, per_class.csv, confusion.csv\n")
 
 
 if __name__ == "__main__":

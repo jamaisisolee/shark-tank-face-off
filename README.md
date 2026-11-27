@@ -19,8 +19,7 @@ CLIP's features carry strong founder identity information. Removing each founder
 | `results/` | Shareable aggregate tables and figures; see its [index](results/README.md) |
 | `figures/pipeline.png` | Pipeline diagram |
 | `EXECUTION_PLAN.md` | Dated experiment decisions and run record |
-| `POST_PRESENTATION_UPDATE.md` | Later analyses, corrections, and open paper work |
-| `LABELLING_GUIDE.md`, `NEXT_STEPS.md`, `TOP_MARKS_PLAN.md`, `Pitch_Affect_Funding_Revised_Proposal.md` | Historical protocol and planning documents, retained to explain the study |
+| `LABELLING_GUIDE.md` | Expression annotation rules and protocol |
 
 The main reusable scripts are `prepare_four_class_data.py`, `clip_features.py`, `clip_zeroshot.py`, `clip_tip_adapter.py`, `linear_probe.py`, `identity_norm.py`, `emonet_predict.py`, `fusion.py`, `evaluate.py`, and `rq2.py`. Other scripts produce the documented diagnostics and figures. One-time scripts that established the included labels and selections remain where needed for provenance. The exact result-to-script map is in [results/README.md](results/README.md).
 

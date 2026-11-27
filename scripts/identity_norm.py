@@ -1,4 +1,4 @@
-"""Identity normalisation of CLIP features (our method extension, NEXT_STEPS.md Phase 1.2).
+"""Identity normalisation of CLIP features (our method extension; see EXECUTION_PLAN.md).
 
 Problem: to CLIP, two faces of the SAME person are far more alike (similarity ~0.88) than two
 faces with the same EXPRESSION from different people (~0.68). So Tip-Adapter's cache mostly

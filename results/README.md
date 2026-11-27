@@ -60,8 +60,47 @@ The upstream tables are made by the pipeline (they need the features and predict
 | `tables/error_analysis/<split>/` | Macro-F1 by subgroup (talking, turned head, occluded, sharpness, face size), per-class recall, and confusion counts | §5 Error analysis |
 | `tables/rq2/frozen_{primary,presentation}.*` | RQ2: does the frozen model's emotion score help predict a deal (ROC-AUC, 56 pitches, exploratory). `primary` uses faces from the presentation + Q&A; `presentation` uses the presentation only (robustness check) | Tab. `rq2` |
 
-In `eval/`, each `<split>` folder holds `summary.md` (readable), `metrics.csv` (one row per run),
-`per_class.csv` and `confusion.csv`.
+In `eval/`, each `<split>` folder holds `metrics.csv` (one row per run, including founder-bootstrap
+confidence intervals), `per_class.csv` and `confusion.csv`. Run `scripts/evaluate.py` to print a
+readable summary without adding another copy to the repository.
+
+## Interpretation and corrections
+
+The later analyses were pre-registered in [`EXECUTION_PLAN.md`](../EXECUTION_PLAN.md) before
+the single Phase 4 test run. CLIP's face features encode founder identity strongly: founder
+explains 65% of feature variance on support and validation faces, versus 2% for expression.
+The nearest other face belongs to the same person 99% of the time, despite coming from a
+different shot. The Tip-Adapter memory's nearest-neighbour vote is correct 44% of the time,
+below the 62% neutral-class baseline. Founder-mean normalisation reduces founder variance to
+7% and same-person neighbours to 51%; the global-mean and random-founder controls do not.
+See `tables/identity_diagnostic.*` and `tables/feature_map.*`.
+
+For the linear probe, founder-mean normalisation reduces random-split inflation from +4.1 to
+−1.8 F1 points at K = 16, and from +8.9 to +2.7 at K = all. Its paired reductions are
+−5.9 [−9.5, −2.4] and −6.3 [−8.5, −4.0] points respectively; controls do not show the same
+effect (`tables/leakage_norm.*`). On the targeted test, the K = 16 probe improves from 0.377
+to 0.442, paired Δ +6.5 [+2.8, +9.5] points. The K = all combined probe and zero-shot
+comparison, 0.605 to 0.630, has paired Δ +2.5 [−1.8, +6.5]: its interval includes zero.
+The Phase 4 identity-direction, memory-rescaling, and smoothing claims did not beat their
+matched controls on test (`tables/phase4/test/summary.md`). Validation gains for those
+variants did not transfer. The learned identity directions reduce founder variance among
+support founders to 7%, but to only 30% when new validation founders are included.
+
+On 163 random-test faces labelled in Round 1 by both annotators, the combined model's κ
+with one annotator is 0.58 [0.49, 0.66], compared with human–human κ 0.53 [0.44, 0.62].
+The paired difference is +0.05 [−0.05, +0.15]; this does not establish superiority. The
+combined model is correct on 85% of faces where annotators agreed and 52% where they
+disagreed (`tables/human_vs_model.*`). The six-class κ of 0.45 over all 630 Round 1 faces
+and four-class κ of 0.53 on this random-test subset refer to different populations and label
+sets and must not be interchanged.
+
+Two result-version details matter when citing the work. Earlier Tip-Adapter leakage numbers
+used original prompts; the frozen-prompt rerun gives K = 16 −0.1 ± 3.9 points and K = all
++6.5 ± 2.6 points, not the earlier +0.2 and +8.1 (`tables/leakage/`). The GATE table's
+combined-model validation score of 0.627 belongs to a later 19 November run; the frozen
+predictions used for the published test scores and RQ2 scored 0.623 on validation. The
+[`EXECUTION_PLAN.md`](../EXECUTION_PLAN.md) records the two run IDs and the unresolved
+settings difference.
 
 ## Deliberately not included
 

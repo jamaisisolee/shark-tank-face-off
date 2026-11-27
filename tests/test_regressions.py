@@ -52,8 +52,30 @@ class EvaluationInputTests(unittest.TestCase):
                 evaluate.evaluate_split(duplicated, "test_random", None, 8, out)
             self.assertFalse(out.exists())
 
+    def test_evaluation_writes_csv_results_without_markdown_copy(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(evaluate, "load_faces", return_value=self.faces):
+            out = Path(tmp) / "scores"
+            evaluate.evaluate_split(self.preds, "test_random", None, 8, out)
+            self.assertEqual({p.name for p in out.iterdir()}, {"metrics.csv", "per_class.csv", "confusion.csv"})
+
 
 class ExportInputTests(unittest.TestCase):
+    def test_eval_export_ignores_old_generated_markdown(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "data" / "results" / "eval" / "validation"
+            source.mkdir(parents=True)
+            for name in ("metrics.csv", "per_class.csv", "confusion.csv"):
+                (source / name).write_text("result")
+            (source / "summary.md").write_text("obsolete")
+            with patch.object(export_results, "ROOT", root), patch.object(export_results, "RES", root / "results"), patch.object(
+                export_results, "SOURCE_ROOTS", [root / "data" / "results"]
+            ):
+                with patch.object(export_results, "TABLE_GROUPS", {"eval": export_results.TABLE_GROUPS["eval"]}):
+                    export_results.export_tables()
+            published = root / "results" / "tables" / "eval" / "validation"
+            self.assertEqual({p.name for p in published.iterdir()}, {"metrics.csv", "per_class.csv", "confusion.csv"})
+
     def test_partial_table_source_preserves_published_tables(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

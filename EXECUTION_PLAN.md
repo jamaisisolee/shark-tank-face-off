@@ -570,6 +570,27 @@ expression 2%; the memory's neighbours are the same person 99% of the time), but
 improves test macro-F1 beyond what matched controls do; the validation gains (+1 to +4 points) were within
 selection noise. Report as post-GATE, with the diagnostic as the main contribution of Phase 4.
 
+### Post-GATE analyses (deep dive B2.6, B2.7, B2.9) — 27 Nov 2026
+
+Analyses only: no setting is chosen and no new test score is produced. B2.6 (feature map, support faces)
+and B2.9 (human vs model, frozen predictions) are descriptive and need no prediction.
+
+**B2.7 — does identity normalisation reduce leakage? Written before running.**
+`leakage_check.py` gains `--norm none|founder|random|global` (normalisation as in `linear_probe.py`:
+normalise, then standardise; for Tip-Adapter only the cache comparison is normalised, zero-shot stays raw).
+Same 1,248 support + validation faces, person-disjoint vs random split, 10 seeds; test never used.
+- **Primary:** linear probe, λ = 0.1 (as in the existing leakage table), K = 16 and K = all.
+  Inflation = random-split − person-disjoint macro-F1, paired by seed.
+- **Prediction:** inflation is smaller with `founder` than with `none`, at both K. Counted as supported at
+  a K if the per-seed difference (founder − none inflation) has a 95% t-interval over the 10 seeds below 0.
+- **Controls:** `global` and `random` should not reduce inflation (they do not remove the founder's own
+  identity). If they reduce it as much as `founder`, the reduction is not about identity.
+- **Secondary:** Tip-Adapter at the GATE-selected α/β per normalisation and K (reproduced in
+  `results/tables/phase4/memory_validation_none_founder.csv`; `none` and `founder` only). With `none` the
+  GATE switched the memory off (α = 0.01), so its inflation is expected to be ~0 by construction; the old
+  fixed α = 1, β = 5.5 rows are kept for continuity.
+- **Check first:** `--norm none` must reproduce the existing leakage table (`leakage/ViT-B-16_face_K*_a1_b5.5`).
+
 ### Step 8 — Funding analysis (RQ2, exploratory)
 1. **Before scoring anything:** record D1 (window) and the exact feature list and covariates
    (pre-registration note in this file).

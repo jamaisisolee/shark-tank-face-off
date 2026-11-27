@@ -32,6 +32,7 @@ NAMES = {
     "zeroshot": "Zero-shot",
     "tip_adapter": "Tip",
     "tip_adapter_idnorm": "Tip+ID",
+    "tip_adapter+founder": "Tip+ID",
     "linear_probe": "Probe",
     "emonet": "EmoNet",
 }
@@ -43,7 +44,8 @@ def short_names(runs):
     """Display name per run; add K or view only when a method appears twice."""
     names = {}
     for r in runs:
-        base = NAMES.get(r["method"], r["method"])
+        base = ("Fusion" if r["method"].startswith("fusion[")
+                else NAMES.get(r["method"], r["method"]))
         twins = [o for o in runs if o["method"] == r["method"]]
         if len(twins) > 1:
             extra = [f"K={r['K']}" if len({o["K"] for o in twins}) > 1 else "",

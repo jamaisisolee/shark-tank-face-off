@@ -52,6 +52,12 @@ Apple-silicon GPUs (MPS) are used when available. Heavy jobs were run with
 | 8. Evaluation | `evaluate.py`, `leakage_check.py`, `crop_compare.py`, `error_analysis.py`, `face_grid.py` | `data/results/` |
 | 9. Funding (RQ2) | `rq2.py` | `data/results/rq2/` |
 
+Some scripts were used once and are not called by other code. They are kept because they
+record how the labels and results were produced: `sample_fear.py`, `sample_rare.py`,
+`sample_sad.py`, `combine_new_label_samples.py`, `find_fear_only_candidates.py`,
+`make_adjudication_pack.py`, `make_review_sheets.py`, `make_support_train_subset.py`,
+`phase2_founders.py` (support-size ablation), `phase3_test_predictions.py` (test-set predictions).
+
 Rules we keep: every setting is chosen on **validation** founders; the test set is scored
 **once**, after the settings are written down in `EXECUTION_PLAN.md`; `post_decision` faces are
 never used for funding prediction.

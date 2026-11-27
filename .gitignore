@@ -11,7 +11,7 @@ dist/
 # Jupyter
 .ipynb_checkpoints/
 
-# Data (13 GB, keep out of git)
+# Data (footage-derived, keep out of git)
 data/
 
 # IDEs

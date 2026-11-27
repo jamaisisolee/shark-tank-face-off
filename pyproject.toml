@@ -1,7 +1,7 @@
 [project]
 name = "cv-final-project"
 version = "0.1.0"
-description = "Add your description here"
+description = "Few-shot CLIP and EmoNet for displayed facial expressions of Shark Tank founders"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [

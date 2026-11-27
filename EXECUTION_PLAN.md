@@ -591,6 +591,25 @@ Same 1,248 support + validation faces, person-disjoint vs random split, 10 seeds
   fixed α = 1, β = 5.5 rows are kept for continuity.
 - **Check first:** `--norm none` must reproduce the existing leakage table (`leakage/ViT-B-16_face_K*_a1_b5.5`).
 
+**B2.7 results (27 Nov).** Check: the probe rows reproduce the existing table exactly (every seed). The
+Tip-Adapter rows did not: the existing table was made on 19 Nov with the **original** prompts, before the
+prompt recipe was frozen (Tip K = all person-disjoint 0.310 with the original prompts, reproduced exactly;
+0.337 with the frozen prompts). All runs now use the frozen prompts, so the Tip-Adapter leakage rows change
+(K = all inflation +8.1 → +6.5; K = 16 +0.2 → −0.1); the paper's leakage table should use the new rows.
+Full tables: `results/tables/leakage_norm.md`.
+
+| Linear probe (primary) | none | founder | global | random founder | founder − none [95% t-CI, 10 seeds] | Verdict |
+|---|---|---|---|---|---|---|
+| K = 16 inflation | +4.1 | −1.8 | +4.9 | +4.6 | −5.9 [−9.5, −2.4] | **Supported** |
+| K = all inflation | +8.9 | +2.7 | +9.1 | +8.0 | −6.3 [−8.5, −4.0] | **Supported** |
+
+Controls do not reduce inflation (global +0.8 / +0.2; random founder +0.5 / −0.9 [−1.6, −0.3], a sevenfold
+smaller effect), so the reduction is specific to removing the founder's own identity. Secondary: at the
+GATE α/β, Tip-Adapter shows no inflation with or without normalisation (−1.4 / −1.1 at K = 16), as expected:
+raw memory is switched off, and the small negative value is the split-composition offset (zero-shot scores a
+different 500 faces in the random split). At the untuned α = 1, β = 5.5, both founder and global centring
+reduce Tip-Adapter's K = all inflation (−4.6 / −4.0), so that row says nothing specific about identity.
+
 ### Step 8 — Funding analysis (RQ2, exploratory)
 1. **Before scoring anything:** record D1 (window) and the exact feature list and covariates
    (pre-registration note in this file).

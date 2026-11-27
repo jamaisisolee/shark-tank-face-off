@@ -14,7 +14,7 @@ For every model run in the given prediction files, on one or more evaluation set
 
 The Round 1 random test set and the targeted test set are always reported separately.
 
-    uv run python scripts/evaluate.py --split validation data/predictions/fake/*.csv
+    uv run python scripts/evaluate.py --split validation data/predictions/<run>.csv
     uv run python scripts/evaluate.py --split test_random test_targeted <files>
     uv run python scripts/evaluate.py --split validation --ref zeroshot <files>
 
@@ -93,9 +93,11 @@ def evaluate_split(preds: pd.DataFrame, split: str, ref: str | None, n_boot: int
     for keys, run in d.groupby(RUN_KEYS, sort=False):
         info = dict(zip(RUN_KEYS, keys))
         label = run_label(info)
+        if run.duplicated(["seed", "face_id"]).any():
+            raise SystemExit(f"[{split}] {label}: duplicate prediction for a seed and face")
         n_faces = run.groupby("seed")["face_id"].nunique()
         if (n_faces != len(faces)).any():
-            print(f"warning [{split}]: {label} scores {n_faces.min()}–{n_faces.max()} of {len(faces)} faces")
+            raise SystemExit(f"[{split}] {label}: scores {n_faces.min()}–{n_faces.max()} of {len(faces)} faces")
         cm = founder_counts(run, founders)
         per_seed = scores_from_cm(cm.sum(axis=1))  # [seed, ...]
         b = boot_macro_f1(cm, w)

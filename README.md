@@ -35,6 +35,8 @@ uv run python scripts/prepare_four_class_data.py
 
 The second command rebuilds the four-class CSVs from the committed annotation files. You can inspect the published aggregate results without running the models.
 
+Run the small regression suite with `uv run python -m unittest discover -s tests -v`.
+
 The footage, extracted frames, face crops, feature arrays, model weights, and per-face predictions are **not** in this repository. They live under the ignored `data/` directory in the original research environment. Consequently, the full image pipeline and scoring commands cannot be rerun from a fresh clone alone. With the licensed source footage and the required third-party model weights, the processing stages are `extract_frames.py` → `detect_faces.py` → `cluster_faces.py` / `assign_founders.py` → `make_crops.py` → `clip_features.py` and the model scripts → `evaluate.py`. See the script docstrings and [execution record](EXECUTION_PLAN.md) for inputs, frozen settings, and order. Do not reselect settings on the test set.
 
 ## Data, ethics, and licenses

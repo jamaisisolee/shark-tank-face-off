@@ -1,0 +1,17 @@
+run,true,pred_neutral,pred_happy,pred_surprised,pred_negative
+zeroshot RN50 face K=0,neutral,71.0,0.0,8.0,8.0
+zeroshot RN50 face K=0,happy,33.0,35.0,2.0,3.0
+zeroshot RN50 face K=0,surprised,4.0,0.0,7.0,3.0
+zeroshot RN50 face K=0,negative,9.0,0.0,0.0,3.0
+zeroshot RN50 wide K=0,neutral,73.0,1.0,7.0,6.0
+zeroshot RN50 wide K=0,happy,32.0,34.0,6.0,1.0
+zeroshot RN50 wide K=0,surprised,7.0,0.0,5.0,2.0
+zeroshot RN50 wide K=0,negative,10.0,0.0,1.0,1.0
+zeroshot ViT-B-16 face K=0,neutral,65.0,3.0,6.0,13.0
+zeroshot ViT-B-16 face K=0,happy,30.0,40.0,3.0,0.0
+zeroshot ViT-B-16 face K=0,surprised,5.0,1.0,7.0,1.0
+zeroshot ViT-B-16 face K=0,negative,4.0,1.0,0.0,7.0
+zeroshot ViT-B-16 wide K=0,neutral,69.0,2.0,7.0,9.0
+zeroshot ViT-B-16 wide K=0,happy,34.0,35.0,3.0,1.0
+zeroshot ViT-B-16 wide K=0,surprised,9.0,0.0,4.0,1.0
+zeroshot ViT-B-16 wide K=0,negative,10.0,0.0,0.0,2.0

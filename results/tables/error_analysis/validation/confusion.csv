@@ -1,0 +1,17 @@
+run,true,pred_neutral,pred_happy,pred_surprised,pred_negative
+zeroshot ViT-B/16 face,neutral,153.0,50.0,54.0,53.0
+zeroshot ViT-B/16 face,happy,18.0,38.0,10.0,23.0
+zeroshot ViT-B/16 face,surprised,8.0,10.0,27.0,9.0
+zeroshot ViT-B/16 face,negative,10.0,6.0,5.0,26.0
+tip_adapter ViT-B/16 face K=16,neutral,188.5,40.8,41.8,38.9
+tip_adapter ViT-B/16 face K=16,happy,11.0,55.5,11.8,10.7
+tip_adapter ViT-B/16 face K=16,surprised,6.3,6.7,33.7,7.3
+tip_adapter ViT-B/16 face K=16,negative,5.7,5.0,6.3,30.0
+tip_adapter_idnorm ViT-B/16 face K=16,neutral,203.9,36.4,34.7,35.0
+tip_adapter_idnorm ViT-B/16 face K=16,happy,10.9,55.1,11.8,11.2
+tip_adapter_idnorm ViT-B/16 face K=16,surprised,6.2,6.8,35.2,5.8
+tip_adapter_idnorm ViT-B/16 face K=16,negative,4.6,5.0,4.9,32.5
+emonet face,neutral,162.0,52.0,61.0,35.0
+emonet face,happy,12.0,52.0,10.0,15.0
+emonet face,surprised,8.0,11.0,25.0,10.0
+emonet face,negative,4.0,7.0,10.0,26.0

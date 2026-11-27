@@ -1,0 +1,5 @@
+method,k,recentre,vote,validation_macro_F1
+probe,44,False,,0.516
+probe+zeroshot,8,True,,0.5869
+tip_adapter,8,True,zsoftmax,0.5782
+zeroshot_proj,4,False,,0.5963

@@ -398,6 +398,149 @@ model is the exception (chosen on support only). Differences under ~0.02 are noi
 - Added: identity normalisation + 2 controls, linear probe, calibration, combined model chosen by founder-grouped CV on support; face vs wide crop.
 - After the GATE (20 Nov), tried and rejected: ViT-L/14 backbone. Rule fixed before the results: adopt only if the combined model's support CV beats 0.615 by > 0.01. Result 0.618 (validation 0.624 vs 0.627), so not adopted; reported in the appendix.
 - After the GATE (20 Nov), proposed, team to decide: the frozen combined model refitted on support + validation (`fusion_refit.py`, same settings, nothing re-selected), reported on test next to the frozen model and possibly used for RQ2.
+- After the GATE (26 Nov), pre-registered: Phase 4 extension (below). All test results from it are labelled **post-GATE** in the paper.
+
+### Phase 4 — post-GATE extension (pre-registration) — written 26 Nov 2026, before any Phase 4 model was run
+
+**Owner:** Alissa (takes over the extension from Cecilia, 26 Nov). **Status: plan only.** Every
+choice below is fixed before running anything. All selection uses support + validation founders only;
+the test sets are run **once**, after the selected settings are filled into the "Selected settings"
+table at the end of this section and committed. Any later change goes under "Phase 4 deviations".
+
+**Why.** The GATE results showed that Tip-Adapter's memory does nothing (raw: validation sets α = 0.01;
+founder-normalised: larger α, but < 1% of test predictions change). Phase 4 tests two explanations and
+one fix each, plus one temporal add-on:
+1. **Identity dominates CLIP similarity**, so nearest stored faces are the same *person*, not the same
+   expression → remove identity *directions* (works on one face of a new person, no grouping at test time).
+2. **The memory's votes are on the wrong scale** (`exp(−β(1 − cos))` is near-constant when cosines are
+   all ≈ 0 or all ≈ 0.85) → rescale the votes so they can count.
+3. **Expressions persist within a shot** → smooth predictions over a founder's nearby faces.
+
+**Disclosure of what was looked at before writing this plan** (26 Nov, support + validation only):
+- a 1-nearest-neighbour diagnostic (raw, founder-normalised, identity-direction removal at k = 4–44, PCA
+  and random-direction controls): validation faces whose nearest support face has the same expression,
+  44% raw, 57% founder-normalised, 57–58% identity removal at k ≥ 16, 49–51% PCA, 44–45% random;
+- average cosine and per-query cosine spread for those variants;
+- the zero-shot logit scale on **support** faces (top-1 minus top-2 median 0.58, top-1 minus bottom 2.65),
+  used only to size the α grid;
+- shot statistics: median 2 crops per founder per shot; 77–79% of labelled validation/test faces have a
+  shot-mate; no shot holds two labelled faces.
+
+No macro-F1 or other outcome of any Phase 4 *model* had been computed on validation or test.
+
+**Fixed inputs.** ViT-B/16, face view, no mirroring (`data/features/clip_ViT-B-16_face.npy`); frozen
+zero-shot prompts (`CHOSEN_RECIPE`); support pool, K values, the 10 support draws (seeds 0–9, ≤ 2 faces per
+founder per class) and class-balanced cache values exactly as at the GATE (`clip_tip_adapter.py`); probe
+fitter and its λ / zero-shot-weight grids as at the GATE (`linear_probe.py`). RN50 and the wide view are
+out of scope.
+
+#### 4.1 Feature variants (B2.14) — `identity_norm.py`, new modes
+
+All directions are fitted on the **unlabelled faces of the 45 support founders only** (no expression
+labels; validation and test founders never used for fitting).
+
+| Variant | Operation (then re-normalise each feature to length 1) |
+|---|---|
+| `none` | raw features (reference) |
+| `founder` | the GATE method: subtract the founder's mean of their unlabelled faces |
+| **`subspace` (ours)** | centre the 45 support-founder means, take the top-k right singular vectors U_k (SVD), and remove them: `f − U_k U_kᵀ f` |
+| `pca` (control) | remove the top-k principal directions of all support-founder unlabelled faces (variance, not identity) |
+| `randdir` (control) | remove k random orthonormal directions; 5 seeds (0–4), results averaged |
+
+- **k ∈ {4, 8, 16, 24, 32, 44}** (44 = all between-founder directions; k = 0 is `none`).
+- **Re-centring ∈ {off, on}:** "on" additionally subtracts the mean of the transformed support-founder
+  unlabelled faces, then re-normalises (removing directions raises all cosines to ≈ 0.8–0.85).
+- The same transform is applied to every face (support keys, queries, probe inputs).
+- **Selection of k and re-centring:** per method (probe, probe + zero-shot, Tip-Adapter), the pair with
+  the best validation macro-F1 at **K = all**; that pair is then used at every K. The two controls use
+  the **same** k and re-centring (matched); their full validation k-curves are reported as well.
+- **Secondary (zero-shot only):** the same `subspace` transform applied to the image **and** text
+  features; k and re-centring chosen on validation. Reported as a secondary result.
+
+#### 4.2 Memory rescaling (B2.15) — Tip-Adapter vote options
+
+Score = zero-shot logits (unchanged, 100 · cos with the frozen prompts) + α · (weights · class-balanced values).
+
+| Option | Weights over the stored faces | Grid |
+|---|---|---|
+| `exp` (GATE) | `exp(−β(1 − cos))` | GATE α and β grids |
+| **`zsoftmax`** | standardise each query's cosines to the stored faces (subtract their mean, divide by their SD), keep the top-m, softmax with temperature τ | α ∈ {0.25, 0.5, 1, 2, 4, 8}; τ ∈ {0.5, 1, 2, 4, 8}; m ∈ {1, 5, 20, all} |
+
+- Run for feature variants `none`, `founder`, and `subspace` / `pca` / `randdir` (each at the selected k).
+- α/β (or α/τ/m) chosen per variant × K on validation, by mean macro-F1 over the 10 draws (as at the GATE).
+- If a chosen value sits on the edge of its grid, the grid is extended **once** in that direction and the
+  extension is recorded under deviations.
+- **"Gate opens" measure:** share of predictions that differ from zero-shot, reported with every result.
+
+#### 4.3 Shot smoothing (B2.12)
+
+- **Models:** zero-shot ViT-B/16; probe + zero-shot + founder normalisation, K = all, at its GATE settings
+  (re-derived with the GATE selection rule; must reproduce the committed validation and test tables); the
+  combined model (`fusion_selected.csv`) if it arrives before the test run.
+- **Neighbours:** faces of the same founder in the same pitch (any crop, labelled or not).
+- **Windows:** same shot (`shot_id`); or |Δt| ≤ 1, 2, 4 s (`t_episode`).
+- **Weighting:** the face itself counts w_self ∈ {1, 2, 4}, each neighbour 1; class probabilities averaged.
+- **Rule fixed in advance:** smoothing is adopted for a model only if its best validation option beats
+  no smoothing by **> 0.01 macro-F1**; otherwise "no gain" is reported. Also reported: the `talking` subgroup.
+
+#### 4.4 What is reported, and the claim rules
+
+- **Validation:** k-sweep figure (ours vs both controls; probe, probe + zero-shot, Tip-Adapter); vote-option
+  comparison with the share of predictions changed; smoothing grid.
+- **Mechanism (B2.5, `identity_diagnostic.py`, support + validation only):** pairwise cosines by
+  same/different founder × expression, nearest-neighbour same-person and same-expression rates, vote
+  accuracy (accuracy and macro-F1), η² for founder vs expression (with a permutation baseline and
+  expression-within-founder), for every feature variant above. Descriptive; selects nothing.
+- **Test (once):** every selected configuration plus its matched controls, `evaluate.py --split test_random
+  test_targeted`, founder-bootstrap 95% CIs, Δ vs raw, labelled post-GATE.
+- **Claim rules:** "helps" only if Δ vs raw > 0 on **both** test sets **and** the method beats **both**
+  matched controls on both; "significant" only if the founder-bootstrap CI of Δ vs raw excludes 0.
+  "The memory works" only if Tip-Adapter changes ≥ 5% of test predictions **and** beats zero-shot on both
+  test sets. Otherwise the result is reported as an informative null, with the mechanism table.
+- **Not in scope:** rebuilding or re-selecting the combined model; using Phase 4 results for RQ2.
+
+#### Selected settings (filled in from validation, committed before the test run)
+
+| Item | Selected | Validation macro-F1 |
+|---|---|---|
+| Probe: k, re-centring | k = 44, off | 0.516 |
+| Probe + zero-shot: k, re-centring | k = 8, on | 0.587 |
+| Tip-Adapter: k, re-centring, vote option | k = 8, on, `zsoftmax` | 0.578 |
+| Zero-shot (secondary): k, re-centring | k = 4, off | 0.596 |
+| Shot smoothing: window, w_self, adopted? | zero-shot: same shot, w_self 2, adopted · probe + zero-shot + founder (λ 0.1, w 0.75): ±1 s, w_self 2, adopted (+0.011) · combined: ±1 s, w_self 4, adopted | 0.554 → 0.578 · 0.578 → 0.589 · 0.623 → 0.658 |
+
+**Frozen 26 Nov, before any Phase 4 test score.** Per-K hyperparameters (λ, w; α, τ, m) are the
+validation selections in `results/tables/phase4/subspace_Kcurve_validation.csv` and
+`memory_validation_none_founder.csv`; `scripts/phase4_test.py` re-derives them with the GATE rule and stops
+unless they reproduce those tables exactly. Test protocol: one run of `phase4_test.py --confirm` (identity
+directions, matched controls, new memory voting, zero-shot projection) and one run of
+`shot_smoothing.py --test --confirm`; scored with `evaluate.py` on both test sets; claims judged by the
+rules in 4.4. As an integrity check the raw and founder probe runs must reproduce the published GATE test
+tables.
+
+**Phase 4 deviations** (each recorded when it happened)
+1. *26 Nov, input file (before any selection was used).* The feature file at
+   `data/features/clip_ViT-B-16_face.npy` on Alissa's laptop was a local recompute (float noise, row
+   cosine ≥ 0.9999 with the team's file) that flipped near-ties in the GATE α/β selection. It was replaced
+   by the team's GATE file (sha1 `219529bc…`); with it the GATE validation selection reproduces exactly
+   (zero-shot 0.554; founder-normalised α/β at every K identical to `preds_tip_adapter_test.csv`). The
+   recompute is kept in `data/features/local_recompute_2026-11-22/`. No grid or rule changed.
+2. *26 Nov, 4.2 grid edge rule.* The first `zsoftmax` run selected the low edges (α = 0.25, τ = 0.5) for
+   most settings, so both grids were extended once downwards as pre-registered: α adds {0.0625, 0.125},
+   τ adds {0.125, 0.25}. Some selections remain on the new α edge; no further extension. The GATE `exp`
+   grid is unchanged (it is the reproduction reference; its low edge α = 0.01 already means "memory off").
+   With m = 1 the temperature τ has no effect, so τ is not flagged as an edge there.
+3. *26 Nov, combined-model file (4.3).* Two versions of the frozen combined model's predictions exist,
+   both from 19 Nov: **13:26** (sha1 `adc14f25…`; validation 0.623, test 0.597 / 0.651) and **14:13** (sha1
+   `54402ad4…`; validation 0.627 = the GATE table and `fusion_selected.json`; test 0.619 / 0.669). The
+   published headline test table, RQ2 (per-pitch features identical) and the face grids all used the
+   **13:26** file, so it is the reference for the paper and is now `data/predictions/fusion_selected.csv`
+   (14:13 kept as `fusion_selected_2026-11-19_1413.csv`; the refit file from 20 Nov is a third model,
+   trained on validation, and is not used). Smoothing was first selected on the 14:13 file and then
+   re-selected on the 13:26 file, both on validation only; the selection table holds the 13:26 result. The
+   test scores of the unsmoothed files were computed only to identify the scored version. **To do:** the
+   GATE table's combined-model validation figure (0.627) belongs to the 14:13 run; the paper should quote
+   0.623 or explain the two runs (settings file for 13:26 not available; ask Cecilia whether they differ).
 
 ### Step 8 — Funding analysis (RQ2, exploratory)
 1. **Before scoring anything:** record D1 (window) and the exact feature list and covariates
@@ -480,3 +623,4 @@ Code: `scripts/rq2.py` (tested only with placeholder scores **and shuffled outco
 | 18 Nov | Team agreed the method extension as final: identity-normalised Tip-Adapter (subtract each founder's mean CLIP feature, means from that founder's unlabelled faces only), with random-other-founder-mean and global-mean controls. |
 | 18 Nov | D1: RQ2 predictor window is **presentation + Q&A** (primary); presentation-only is the robustness check. |
 | 18 Nov | D2: no Dataset B. RQ2 is scoped to the **56 pitches** as an exploratory analysis; the report states the change from the proposal's 200–500. |
+| 26 Nov | Alissa takes over the method extension. Phase 4 (identity-direction removal + controls, memory rescaling, shot smoothing) pre-registered in Step 7 before any Phase 4 model was run; its test results are post-GATE. |

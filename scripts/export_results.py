@@ -54,7 +54,7 @@ TABLE_GROUPS = {  # group -> glob patterns relative to the group folder
 }
 FIGURES = [  # figures/<name>.png -> results/figures/<name>.png
     "k_curve", "k_curve_backbones", "identity_norm", "confusion_test_random",
-    "confusion_test_targeted", "phase4_k_sweep", "feature_map",
+    "confusion_test_targeted", "phase4_k_sweep", "feature_map", "human_vs_model",
 ]
 
 

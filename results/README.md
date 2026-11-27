@@ -14,6 +14,7 @@ Random test = 186 faces / 27 founders; targeted test = 620 faces.
 uv run python scripts/plot_k_curve.py        # figures/k_curve*.png
 uv run python scripts/plot_identity_norm.py  # figures/identity_norm.png + tables/identity_norm.*
 uv run python scripts/plot_confusion.py      # figures/confusion_test_*.png
+uv run python scripts/plot_feature_map.py    # figures/feature_map.png, tables/feature_map.*
 uv run python scripts/export_results.py      # copies tables + PNGs into this folder
 ```
 
@@ -30,6 +31,7 @@ The upstream tables are made by the pipeline (they need the features and predict
 | `figures/confusion_test_targeted.png` | Row-normalised confusion matrices for zero-shot CLIP, EmoNet and the combined model on the targeted test | §5 Error analysis |
 | `figures/confusion_test_random.png` | The same on the random test | Appendix |
 | `figures/phase4_k_sweep.png` | Phase 4 (post-GATE, validation): macro-F1 against the number k of directions removed. Compares identity directions (ours) with top-variance (PCA) and random directions, for the probe, probe + zero-shot, Tip-Adapter and zero-shot with projected text | §5 Extension |
+| `figures/feature_map.png` | B2.6 (support faces only): 2D PCA of the CLIP features, raw vs founder mean removed vs identity directions removed (k = 44), coloured by founder (six largest, as letters A–F) and by expression. Each panel states the nearest-neighbour and variance-explained numbers computed in the full 512-D space | §5 Diagnosis; poster |
 
 ## Tables
 
@@ -45,6 +47,7 @@ The upstream tables are made by the pipeline (they need the features and predict
 | `tables/phase4/subspace_*` | Phase 4.1 (post-GATE, validation only): the k sweep for every feature version and method, the selected (k, re-centring) per method, and K curves at those settings with matched controls. Written by `scripts/phase4_identity_subspace.py` | §5 Extension (post-GATE) |
 | `tables/phase4/smoothing_validation.{csv,md}` | Phase 4.3 (post-GATE, validation only): each face's prediction averaged with the same founder's faces in the same shot or within ±1–4 s, for zero-shot, probe + zero-shot and the combined model. Includes the talking subgroup and the share of predictions changed, fixed and broken. Written by `scripts/shot_smoothing.py` | §5 Extension (post-GATE) |
 | `tables/identity_diagnostic.{csv,md,tex}` | Why the memory fails (B2.5; support + validation only). For each feature version: pairwise cosines by founder × expression, nearest-neighbour same-person and same-expression rates, the memory's 1-NN vote accuracy and macro-F1, and the share of feature variance explained by founder vs expression, against a permutation baseline. Written by `scripts/identity_diagnostic.py` | §5 Diagnosis; Tab. mechanism |
+| `tables/feature_map.{csv,md}` | The numbers printed on `figures/feature_map.png` (748 support faces, 512-D): same person / same expression as the nearest face, η² founder and expression, and the share of variance the 2D picture keeps. Written by `scripts/plot_feature_map.py` | §5 Diagnosis; poster |
 | `tables/phase4/test/` and `tables/phase4/smoothing_test*` | **Phase 4 single test run (post-GATE)**: identity directions, memory voting, zero-shot projection and smoothing against matched controls. Founder-bootstrap CIs, paired Δ vs raw, the pre-registered claim verdicts, and a check that 48 baseline runs reproduce the published tables. Written by `scripts/phase4_test.py` and `scripts/shot_smoothing.py --test` | §5 Extension (post-GATE) |
 | `tables/leakage/` | The same models with a random split versus a person-disjoint split. Scored on validation-sized data only (the test set is never used) | §5 Identity leakage |
 | `tables/error_analysis/<split>/` | Macro-F1 by subgroup (talking, turned head, occluded, sharpness, face size), per-class recall, and confusion counts | §5 Error analysis |

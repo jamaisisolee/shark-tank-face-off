@@ -1,5 +1,11 @@
 # Reading founders' faces
 
+[![Shark Tank Face-Off presentation preview](docs/preview.jpg)](https://jamaisisolee.github.io/cv-final-project/)
+
+**[Explore the interactive presentation](https://jamaisisolee.github.io/cv-final-project/)** · [Browse the results](results/README.md)
+
+The presentation also opens locally from [`docs/index.html`](docs/index.html). Its interactive dots are synthetic; the displayed scores and summary statistics are study results.
+
 Computer vision course project by Cecilia Lo Cicero, Jan, and Alissa Sharuda. We compare methods for recognising **displayed** facial expressions in *Shark Tank US* pitches. The four classes are neutral, happy, surprised, and negative (angry, sad, or fear). A second, exploratory analysis asks whether expression features add information about on-air investment outcomes.
 
 The benchmark keeps founders, rather than individual frames, apart between support, validation, and test data. It contains 2,054 labelled faces: 748 in the support pool, 500 for validation, 186 in a random test sample, and 620 in a separately reported targeted test sample. The two test samples share held-out founders and are not independent replications. See [the data description](annotations/four_class/README.md) for the sampling limits.
@@ -17,6 +23,7 @@ CLIP's features carry strong founder identity information. Removing each founder
 | `annotations/` | Pitch timing, founder splits, adjudicated expression labels, and four-class manifests |
 | `scripts/` | Data preparation, feature extraction, models, evaluation, and result generation |
 | `results/` | Shareable aggregate tables and figures; see its [index](results/README.md) |
+| `docs/` | Interactive presentation and its locally hosted assets; the 3D dots are illustrative |
 | `figures/pipeline.png` | Pipeline diagram |
 | `EXECUTION_PLAN.md` | Dated experiment decisions and run record |
 | `LABELLING_GUIDE.md` | Expression annotation rules and protocol |
@@ -34,7 +41,7 @@ uv run python scripts/prepare_four_class_data.py
 
 The second command rebuilds the four-class CSVs from the committed annotation files. You can inspect the published aggregate results without running the models.
 
-Run the small regression suite with `uv run python -m unittest discover -s tests -v`.
+Run the small regression suite with `uv run python -m unittest discover -s tests -v` and the presentation illustration check with `node tests/presentation.test.cjs`.
 
 The footage, extracted frames, face crops, feature arrays, model weights, and per-face predictions are **not** in this repository. They live under the ignored `data/` directory in the original research environment. Consequently, the full image pipeline and scoring commands cannot be rerun from a fresh clone alone. With the licensed source footage and the required third-party model weights, the processing stages are `extract_frames.py` → `detect_faces.py` → `cluster_faces.py` / `assign_founders.py` → `make_crops.py` → `clip_features.py` and the model scripts → `evaluate.py`. See the script docstrings and [execution record](EXECUTION_PLAN.md) for inputs, frozen settings, and order. Do not reselect settings on the test set.
 

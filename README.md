@@ -1,10 +1,10 @@
 # Reading founders' faces
 
-[![Shark Tank Face-Off presentation preview](docs/preview.jpg)](https://jamaisisolee.github.io/cv-final-project/)
+[![Shark Tank Face-Off presentation preview](docs/preview.jpg)](docs/index.html)
 
-**[Explore the interactive presentation](https://jamaisisolee.github.io/cv-final-project/)** · [Browse the results](results/README.md)
+**[Presentation files](docs/)** · [Browse the results](results/README.md)
 
-The presentation also opens locally from [`docs/index.html`](docs/index.html). Its interactive dots are synthetic; the displayed scores and summary statistics are study results.
+Clone the repository and open [`docs/index.html`](docs/index.html) in a browser to use the interactive presentation. Its dots are synthetic; the displayed scores and summary statistics are study results.
 
 Computer vision course project by Cecilia Lo Cicero, Jan, and Alissa Sharuda. We compare methods for recognising **displayed** facial expressions in *Shark Tank US* pitches. The four classes are neutral, happy, surprised, and negative (angry, sad, or fear). A second, exploratory analysis asks whether expression features add information about on-air investment outcomes.
 

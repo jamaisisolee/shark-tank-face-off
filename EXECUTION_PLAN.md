@@ -1,13 +1,14 @@
 # Execution Plan
 
-Working plan for the data pipeline and experiments in
+Historical execution record for the data pipeline and experiments in
 [`Pitch_Affect_Funding_Revised_Proposal.md`](Pitch_Affect_Funding_Revised_Proposal.md).
-Read the proposal first; this file records **what has been done, decisions made since, and
-what to do next**. Update the status section at the end of every session.
+This file records **what was done and when decisions were made**; later findings and open
+paper work are in [`POST_PRESENTATION_UPDATE.md`](POST_PRESENTATION_UPDATE.md).
 For a plain-language explanation of every step and script, see
 [`PIPELINE_WALKTHROUGH.md`](PIPELINE_WALKTHROUGH.md) (local only — git-ignored).
 
-_Status updated 18 November 2026. The team plan and split live in [`NEXT_STEPS.md`](NEXT_STEPS.md); paper requirements in [`TOP_MARKS_PLAN.md`](TOP_MARKS_PLAN.md)._
+_The initial status snapshot is from 18 November 2026; later dated updates follow below.
+[`NEXT_STEPS.md`](NEXT_STEPS.md) and [`TOP_MARKS_PLAN.md`](TOP_MARKS_PLAN.md) are historical plans._
 
 ---
 
@@ -25,8 +26,8 @@ _Status updated 18 November 2026. The team plan and split live in [`NEXT_STEPS.m
 | 7. CV experiments — RQ1 | ✅ Phase 3 test evaluation complete (21 Nov) — `evaluate.py` run once on `test_random` (186 faces) and `test_targeted` (620 faces): combined model `0.597` / `0.651`, zero-shot ViT-B/16 `0.562` / `0.589`, EmoNet `0.509` / `0.453`, linear probe+ZS+founder norm `0.615` / `0.630`. `error_analysis.py`, `face_grid.py`, and test `face` vs `wide` crop comparison complete (`data/results/eval/`, `data/results/error_analysis/`, `figures/face_grid_test_random_*.pdf`). |
 | 8. Funding analysis — RQ2 | ✅ Done (21 Nov) — `scripts/rq2.py` run on frozen `fusion_selected.csv`: primary (`presentation + qa`, 56 pitches) ROC-AUC M0 `0.48` / M1 `0.48` / M2 `0.55` ($\Delta$AUC `+0.07 [-0.06, +0.20]` for Got deal; `0.51` / `0.48` / `0.57`, $\Delta$AUC `+0.09 [-0.06, +0.22]` for $\geq 1$ offer); presentation-only robustness (`n = 53`) `0.52`–`0.54`. Exploratory, all CIs span 0 (`data/results/rq2/frozen_{primary,presentation}.md`). |
 
-### Git state
-- Work merges to `main` through PRs from `jan-data-prep` (latest: #14, 18 Nov).
+### Git state at the 18 November snapshot
+- Work merged to `main` through PRs from `jan-data-prep` (latest at that time: #14).
 - `data/` is git-ignored (copyrighted footage). Crops and metadata are shared privately as zips in `data/share/`.
 - `PIPELINE_WALKTHROUGH.md` is git-ignored (stays local).
 
@@ -43,8 +44,7 @@ _Status updated 18 November 2026. The team plan and split live in [`NEXT_STEPS.m
 - [x] **CATEapp (S04E02, #166):** (confirmed correct by user 4 Nov) confirm `presentation_end` (`00:32:40`) is the first Shark
       line rather than a deliberately extended point. Fix the timestamp if not.
 - [x] (confirmed by user 4 Nov) User scan of `data/qc/window_boundaries.jpg` (`pitch_start` frames show the founder in the Tank).
-- [ ] `annotations/pitches_annotated.csv` (original Excel export) and `annotations/pitches.xlsx`
-      (stale *empty* template) are now committed — delete them if not wanted on GitHub.
+- [x] Removed the superseded Excel template and duplicate pitch export from the public tree.
 - [ ] `data/contact_sheets/` still contains sheets for S09E01/S09E02 (videos removed) and none
       for S09E04. Regenerate with `uv run scripts/contact_sheets.py S09E04` if needed; sheets can
       be deleted once annotation is final.
@@ -105,7 +105,7 @@ _Status updated 18 November 2026. The team plan and split live in [`NEXT_STEPS.m
 | `first_decision` | First concrete Shark offer or first "I'm out" |
 | `pitch_end` | Founder leaves the Tank (exit interview excluded) |
 | `onscreen_outcome` | `deal` / `offer_declined` / `no_offer` |
-| `notes` | **Team-internal. Do not edit, analyse or comment on.** |
+| `notes` | Team-only working column removed from the public `annotations/pitches.csv` on 27 Nov. |
 
 Times are `HH:MM:SS` text, whole seconds; validated: ordered, non-overlapping, within video length.
 Rows are in dataset order; on-air order = sort by `pitch_start`.
@@ -137,7 +137,7 @@ recommendation D1: presentation + qa primary. Per-founder table: `data/qc/founde
 - Everything under `data/` is git-ignored (copyrighted footage and derivatives). Small manual
   annotations and code go in git.
 - Scripts must be deterministic and re-runnable per pitch/episode; **never overwrite manual
-  annotations** (guards in `prefill_pitches.py`, `cluster_faces.py`, `founder_review.py`).
+  annotations** (guards in `cluster_faces.py` and `founder_review.py`).
 - Quality and identity are **flagged, never deleted**, so thresholds can change without re-running.
 - Heavy jobs: run at low priority with capped threads (`nice -n 10 … --threads 4`) — the user
   prefers to keep the laptop cool. All compute stays local (no Azure; footage is not uploaded).
@@ -304,8 +304,8 @@ usable close-ups (Acton-type), review minutes per pitch. Decide D2 (Dataset B).
 2. **Jan and Cecilia both label all 630 Round 1 crops** (after calibration on orders 1–50,
    stored as round `cal`, practice only); `scripts/compare_labels.py` → agreement, Cohen's
    kappa, disagreement sheet; settle disagreements (discussion or third-person tie-break).
-   Round 2 overlap decided after Round 1. Cecilia labels on her laptop from a 14 MB crop pack
-   (`scripts/make_label_pack.py`).
+   Round 2 overlap decided after Round 1. Cecilia used a 14 MB crop pack on her laptop;
+   the one-time transfer script was removed from the public tree.
 3. After Round 1, decide classes (D4): drop or merge a class heading for < ~60 test examples or
    < ~8 founders (e.g. merge fear into surprised, or angry + sad into "negative"). Never
    relabel borderline faces to balance classes.
@@ -671,7 +671,7 @@ Code: `scripts/rq2.py` (tested only with placeholder scores **and shuffled outco
 | 30 Oct | `onscreen_outcome` split into `deal` / `offer_declined` / `no_offer`, not copied from `Got Deal` |
 | 30 Oct | `pitch_idx` dropped — air order derived from `pitch_start` |
 | 31 Oct | Final sample: 14 episodes / 56 pitches (S09E01, S09E02 dropped; S09E04 added) |
-| 31 Oct | `notes` column is team-internal — leave untouched |
+| 31 Oct | `notes` was a team-internal column; removed from the public CSV on 27 Nov |
 | 2 Nov | Run Steps 2–8 locally on the M4 Pro, not on an Azure VM (footage must not be uploaded; compute is light) — reconfirmed 3 Nov |
 | 2 Nov | Frames are taken with ffmpeg `select` (first frame ≥ each whole second), not `fps=1`, because `fps=1` shifted frames by ~0.5 s against the shot cuts; shot lookup uses t + 0.025 s |
 | 3 Nov | Face quality thresholds: height ≥ 60 px, blur ≥ 10, det_score ≥ 0.7 (blur 60 discarded sharp but dark faces) |

@@ -6,7 +6,7 @@ Prediction file format (one CSV per run, agreed in the team plan):
     p_neutral, p_happy, p_surprised, p_negative, pred
 
 `K` and `seed` are empty for methods without a support set (zero-shot CLIP, EmoNet).
-Used by error_analysis.py, face_grid.py and make_fake_predictions.py.
+Used by error_analysis.py and face_grid.py.
 """
 
 from pathlib import Path

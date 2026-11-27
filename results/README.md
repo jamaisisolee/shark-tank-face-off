@@ -1,8 +1,9 @@
 # Results
 
 The tables and plots behind every result in the report, so each number can be checked without
-the (copyrighted, git-ignored) footage. All test-set numbers come from a **single scoring run**
-after the validation GATE (20 Nov); nothing here was used to choose a setting.
+the (copyrighted, git-ignored) footage. The original models were scored after the validation
+GATE (20 Nov). Phase 4 settings were frozen later and scored in one separate test run. Test-set
+numbers were not used to choose those settings.
 
 Macro-F1 is the main metric. 95% confidence intervals come from a bootstrap over **founders**
 (people), not faces, because faces of the same person are not independent (`scripts/evaluate.py`).

@@ -8,6 +8,14 @@ dist/
 # uv / virtualenv
 .venv/
 
+# Local credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.pfx
+
 # Jupyter
 .ipynb_checkpoints/
 
@@ -21,19 +29,24 @@ data/
 # macOS
 .DS_Store
 
-# Local working notes; keep the core project documents in Git
-*.md
-!/README.md
-!/EXECUTION_PLAN.md
-!/NEXT_STEPS.md
-!/POST_PRESENTATION_UPDATE.md
+# Local working notes
+FINAL_PLAN.md
+GATES.md
+LABEL_REVIEW_STATUS.md
+PIPELINE_WALKTHROUGH.md
+PRESENTATION_PARTS_1_2_PREP.md
+PRESENTATION_PARTS_1_2_SCRIPT.md
+RARE_SEARCH_STATUS.md
+REVIEWER_INSTRUCTIONS.md
+ROUND2_STATUS.md
+TRAINING_SUBSET.md
+skills/
 
 proposal_v2.html
 
-# Paper / report: stays local, NEVER on GitHub
+# Paper / report stays local; the tracked pipeline PNG is a shareable diagram
 paper/
 figures/
-scripts/pipeline_figure.py
 scripts/dataset_figure.py
 *.tex
 *.bib
@@ -42,5 +55,4 @@ scripts/dataset_figure.py
 # Exception: results/ is the committed results folder (course code checklist). It holds only
 # summary tables and PNG plots copied by scripts/export_results.py: no crops, no PDFs.
 !/results/figures/
-!/results/**/*.md
 !/results/**/*.tex

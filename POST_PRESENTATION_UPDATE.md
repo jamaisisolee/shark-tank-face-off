@@ -1,6 +1,6 @@
 # Update after the presentation (24–27 Nov 2026)
 
-What was added after the 24 Nov talk, what it shows, and what still has to go into the **poster (1 Dec)** and the **paper**. Everything is on the `alissa/phase4-extension` branch. Each result has a script, a table in `results/tables/` and, where useful, a figure in `results/figures/`; `results/README.md` maps every file to a paper section.
+What was added after the 24 Nov talk, what it shows, and what still has to go into the **poster (1 Dec)** and the **paper**. This work was developed on `alissa/phase4-extension` and merged into `main`. Each result has a script, a table in `results/tables/` and, where useful, a figure in `results/figures/`; `results/README.md` maps every file to a paper section.
 
 **Ground rules followed throughout:**
 - the test set was scored once for Phase 4, after its settings were frozen and pushed (commit `f0b5025`);

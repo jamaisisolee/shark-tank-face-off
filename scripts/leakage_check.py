@@ -17,9 +17,19 @@ labelled faces, so leakage cannot affect them and they are not run here.
     uv run python scripts/leakage_check.py --model ViT-B-16 --K 16
     uv run python scripts/leakage_check.py --model ViT-B-16 --K all --alpha 2 --beta 5.5
     uv run python scripts/leakage_check.py --synthetic      # test without CLIP features
+    uv run python scripts/leakage_check.py --K all --norm founder          # B2.7
+    uv run python scripts/leakage_check.py --K all --norm founder --tip-gate --methods tip_adapter
+
+--norm applies identity normalisation (identity_norm.py) as linear_probe.py does: normalise, then
+standardise for the probe; for Tip-Adapter only the cache comparison is normalised and the
+zero-shot part stays raw, as in clip_tip_adapter.py. The founder means come from unlabelled faces,
+so no label crosses the split. --tip-gate takes Tip-Adapter's alpha / beta per K from the GATE
+selection (reproduced in results/tables/phase4/memory_validation_none_founder.csv; none and
+founder only) instead of --alpha / --beta.
 
 Use the settings chosen at the GATE (EXECUTION_PLAN.md) for the reported run.
 Writes data/results/leakage/<run>.csv (one row per method, split and seed) and <run>.md.
+<run> = <model>_<view>_K<K>_a<alpha>_b<beta> (or _gate), plus _<norm> unless --norm none.
 """
 
 import argparse
@@ -31,12 +41,14 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from clip_tip_adapter import MAX_PER_FOUNDER, cache_values, draw_support, tip_logits  # noqa: E402
+from identity_norm import NORM_MODES, normalise_features  # noqa: E402
 from linear_probe import fit_logreg  # noqa: E402
 from predictions import CLASSES, ROOT, macro_f1, to_md  # noqa: E402
 
 FOUR = ROOT / "annotations" / "four_class"
 FEATURES = ROOT / "data" / "features"
 OUT = ROOT / "data" / "results" / "leakage"
+GATE_TIP = ROOT / "results" / "tables" / "phase4" / "memory_validation_none_founder.csv"
 
 
 # ---------------------------------------------------------------- data
@@ -58,8 +70,9 @@ def random_split(sup, val, seed):
     return pool[~is_eval].reset_index(drop=True), pool[is_eval].reset_index(drop=True)
 
 
-def load_features(model, view, faces):
-    """CLIP features (rows = faces, unit length) for every face in `faces`."""
+def load_features(model, view, faces, norm="none"):
+    """CLIP features for every face in `faces`: raw (unit length, for zero-shot), normalised
+    (unit length, for the Tip-Adapter cache) and normalised + standardised (for the probe)."""
     for name in (f"clip_{model}_{view}", f"clip_{model}" if view == "face" else None):
         if name and (FEATURES / f"{name}.npy").exists():
             feats = np.load(FEATURES / f"{name}.npy")
@@ -67,15 +80,17 @@ def load_features(model, view, faces):
             missing = set(faces["face_id"]) - set(row_of.index)
             if missing:
                 raise SystemExit(f"{len(missing)} faces have no {name} features")
+            normed = normalise_features(feats, row_of, norm)
             # The probe uses standardised features, as in linear_probe.py: mean and SD from
             # every face that is not validation or test (no labels used), same for both splits.
             val_test = set(pd.read_csv(FOUR / "validation.csv")["face_id"]) | set(
                 pd.concat([pd.read_csv(FOUR / f) for f in ("test_round1_random.csv", "test_targeted.csv")])["face_id"])
             fit = row_of[~row_of.index.isin(val_test)].to_numpy()
-            mu, sd = feats[fit].mean(axis=0), feats[fit].std(axis=0) + 1e-6
+            mu, sd = normed[fit].mean(axis=0), normed[fit].std(axis=0) + 1e-6
             raw = {f: feats[row_of[f]] for f in faces["face_id"]}
-            std = {f: (feats[row_of[f]] - mu) / sd for f in faces["face_id"]}
-            return raw, std
+            cache = {f: normed[row_of[f]] for f in faces["face_id"]}
+            std = {f: (normed[row_of[f]] - mu) / sd for f in faces["face_id"]}
+            return raw, cache, std
     raise SystemExit(f"no features for {model} / {view} in {FEATURES.relative_to(ROOT)}; "
                      "run scripts/clip_features.py first, or use --synthetic")
 
@@ -132,7 +147,15 @@ def main():
     ap.add_argument("--methods", nargs="+", default=["tip_adapter", "linear_probe"],
                     choices=["tip_adapter", "linear_probe"])
     ap.add_argument("--synthetic", action="store_true", help="fake features, to test the script")
+    ap.add_argument("--norm", default="none", choices=NORM_MODES, help="identity normalisation (B2.7)")
+    ap.add_argument("--tip-gate", action="store_true", help="Tip-Adapter alpha / beta from the GATE selection")
     args = ap.parse_args()
+    if args.tip_gate:
+        g = pd.read_csv(GATE_TIP, dtype={"K": str})
+        g = g[(g["vote"] == "exp") & (g["variant"] == args.norm) & (g["K"] == args.K)]
+        if len(g) != 1:
+            raise SystemExit(f"no GATE Tip-Adapter selection for norm={args.norm}, K={args.K} in {GATE_TIP.name}")
+        args.alpha, args.beta = float(g["alpha"].iloc[0]), float(g["beta"].iloc[0])
 
     sup, val = load_faces()
     faces = pd.concat([sup, val], ignore_index=True)
@@ -142,10 +165,11 @@ def main():
         run = f"SYNTHETIC_K{args.K}"
     else:
         from clip_zeroshot import text_features
-        feats, probe_feats = load_features(args.model, args.view, faces)
+        raw, feats, probe_feats = load_features(args.model, args.view, faces, args.norm)
         txt = text_features(args.model)
-        zs_eval = lambda e: 100 * np.stack([feats[f] for f in e["face_id"]]) @ txt.T  # noqa: E731
-        run = f"{args.model}_{args.view}_K{args.K}_a{args.alpha:g}_b{args.beta:g}"
+        zs_eval = lambda e: 100 * np.stack([raw[f] for f in e["face_id"]]) @ txt.T  # noqa: E731
+        run = f"{args.model}_{args.view}_K{args.K}_" + ("gate" if args.tip_gate else f"a{args.alpha:g}_b{args.beta:g}")
+        run += "" if args.norm == "none" else f"_{args.norm}"
 
     rows = []
     for seed in range(args.seeds):
@@ -171,8 +195,9 @@ def main():
             "eval faces whose founder is in cache (random)": f"{rnd['eval_faces_with_founder_in_cache'].mean():.0%}",
             "cache size": int(g["cache_size"].iloc[0]),
         })
-    note = (f"K = {args.K} per class (max {MAX_PER_FOUNDER} per founder per class unless K = all), "
-            f"Tip-Adapter alpha = {args.alpha:g}, beta = {args.beta:g}; probe lam = {args.lam:g}; {args.seeds} seeds, "
+    note = (f"Identity normalisation: {args.norm}. "
+            f"K = {args.K} per class (max {MAX_PER_FOUNDER} per founder per class unless K = all), "
+            f"Tip-Adapter alpha = {args.alpha:g}, beta = {args.beta:g}{' (GATE selection)' if args.tip_gate else ''}; probe lam = {args.lam:g}; {args.seeds} seeds, "
             f"{args.model} {args.view} features. Evaluated on the 500 validation-sized set; "
             "test faces are never used.")
     if args.synthetic:

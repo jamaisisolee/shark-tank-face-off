@@ -39,7 +39,7 @@ from predictions import ROOT  # noqa: E402
 RES = ROOT / "results"
 FIG_SRC = ROOT / "figures"
 # Where the pipeline writes (data/results/<group>/), then the copies the team shared at the repo
-# root (eval/, leakage/, ...). The first location that exists wins.
+# root (eval/, leakage/, ...). The first location with matching files wins.
 SOURCE_ROOTS = [ROOT / "data" / "results", ROOT]
 
 TABLE_GROUPS = {  # group -> glob patterns relative to the group folder
@@ -54,25 +54,27 @@ TABLE_GROUPS = {  # group -> glob patterns relative to the group folder
 }
 FIGURES = [  # figures/<name>.png -> results/figures/<name>.png
     "k_curve", "k_curve_backbones", "identity_norm", "confusion_test_random",
-    "confusion_test_targeted", "phase4_k_sweep",
+    "confusion_test_targeted", "phase4_k_sweep", "feature_map", "human_vs_model", "leakage_norm",
 ]
 
 
-def find_source(group: str) -> Path:
+def find_source(group: str, patterns: list[str]) -> tuple[Path, list[Path]]:
+    """First source folder that holds files matching the group's patterns (an empty or partial
+    pipeline folder, e.g. one made by a later scoring run, must not shadow the shared copies)."""
     for base in SOURCE_ROOTS:
-        if (base / group).is_dir():
-            return base / group
-    raise SystemExit(f"no '{group}' results found in {[str(b) for b in SOURCE_ROOTS]}")
+        src = base / group
+        files = sorted({f for p in patterns for f in src.glob(p) if f.is_file()}) if src.is_dir() else []
+        if files:
+            return src, files
+    raise SystemExit(f"'{group}': no files matched in {[str(b / group) for b in SOURCE_ROOTS]}")
 
 
 def export_tables() -> int:
     n = 0
     for group, patterns in TABLE_GROUPS.items():
-        src, dst = find_source(group), RES / "tables" / group
+        src, files = find_source(group, patterns)  # find before deleting anything
+        dst = RES / "tables" / group
         shutil.rmtree(dst, ignore_errors=True)
-        files = sorted({f for p in patterns for f in src.glob(p) if f.is_file()})
-        if not files:
-            raise SystemExit(f"'{group}': no files matched in {src}")
         for f in files:
             out = dst / f.relative_to(src)
             out.parent.mkdir(parents=True, exist_ok=True)

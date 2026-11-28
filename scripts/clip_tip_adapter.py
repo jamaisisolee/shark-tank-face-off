@@ -10,7 +10,7 @@ Tip-Adapter (Zhang et al., 2022) is "training-free": nothing is trained, we only
      -> the zero-shot guess, nudged towards the classes of the most similar stored faces.
   alpha = how much to trust the stored faces; beta = how sharply only very similar faces count.
 
-Rules from the plan (NEXT_STEPS.md, Phase 1 and section 2):
+Rules from the frozen protocol (EXECUTION_PLAN.md):
   - support faces come ONLY from support founders
   - K = 1, 4, 8, 16, 32 per class: at most 2 faces per founder per class, 10 random draws
     (seeds) per K -> report mean and spread. If a class runs out of eligible faces

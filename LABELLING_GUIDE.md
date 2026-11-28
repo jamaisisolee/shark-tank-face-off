@@ -1,4 +1,4 @@
-# Expression Labelling Guide (DRAFT — agree in the calibration session before Round 1)
+# Expression Labelling Guide
 
 **Annotators:** Jan and Cecilia. Both label **all** crops, separately. Always use the same
 lowercase name with `--annotator` (`jan`, `cecilia`).
@@ -19,25 +19,10 @@ uv run scripts/label_tool.py --annotator <your-name> [--round ...] [--only-order
 - Sessions of 30–40 min. Expect ~3–6 s per crop.
 - Your answers go to `annotations/labels/<your-name>.csv` (one file per person).
 
-## Setup on a second laptop (Cecilia)
-1. Clone the repo and check out the same branch (`jan-data-prep`).
-2. Get `label_pack_label_round1.zip` from Jan (~14 MB, only the 630 crops; the full data folder
-   is not needed) and unzip it **inside the repo folder**:
-   `unzip label_pack_label_round1.zip -d <repo folder>` → creates `data/crops/...`
-3. Install uv if needed (https://docs.astral.sh/uv/). Then, in the repo folder, use the light
-   version of the command (installs only OpenCV + pandas, not the whole project):
-   ```
-   uv run --no-project --with opencv-python --with pandas scripts/label_tool.py --annotator cecilia ...
-   ```
-   (`uv run scripts/label_tool.py ...` also works but first installs the full project, incl. PyTorch.)
-4. When a step is finished, send `annotations/labels/cecilia.csv` to Jan (or commit and push it:
-   each person has their own file, so there are no merge conflicts).
+## Rounds 2–7
 
-## All new crops in one session (Rounds 2–7)
-
-The combined queue is `annotations/label_new_combined.csv` (1,458 crops). Get
-`data/label_pack_label_new_combined.zip` from Jan and unzip it inside the repo folder.
-Then run:
+The combined queue is `annotations/label_new_combined.csv` (1,458 crops). The original
+annotation run used:
 
 ```sh
 uv run --no-project --with opencv-python --with pandas scripts/label_tool.py --annotator cecilia --sample annotations/label_new_combined.csv --round auto

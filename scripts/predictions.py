@@ -6,7 +6,7 @@ Prediction file format (one CSV per run, agreed in the team plan):
     p_neutral, p_happy, p_surprised, p_negative, pred
 
 `K` and `seed` are empty for methods without a support set (zero-shot CLIP, EmoNet).
-Used by error_analysis.py, face_grid.py and make_fake_predictions.py.
+Used by error_analysis.py and face_grid.py.
 """
 
 from pathlib import Path
@@ -49,17 +49,26 @@ def load_faces(split: str) -> pd.DataFrame:
     return m[SPLITS[split](m)].reset_index(drop=True)
 
 
+REQUIRED_PRED_COLUMNS = ["face_id", *[f"p_{c}" for c in CLASSES], "pred"]
+
+
 def load_predictions(paths) -> pd.DataFrame:
     """Read and check one or more prediction files."""
     frames = []
     for p in paths:
+        p = Path(p)
         d = pd.read_csv(p)
-        missing = [c for c in PRED_COLUMNS if c not in d.columns]
+        missing = [c for c in REQUIRED_PRED_COLUMNS if c not in d.columns]
         if missing:
             raise SystemExit(f"{p}: missing columns {missing}")
         bad = set(d["pred"]) - set(CLASSES)
         if bad:
             raise SystemExit(f"{p}: unknown classes in pred: {sorted(bad)}")
+        if "method" not in d.columns:
+            d["method"] = "emonet" if p.stem.startswith("emonet") else p.stem
+        for col in ["view", "backbone", "K", "seed"]:
+            if col not in d.columns:
+                d[col] = "-"
         # Optional `norm` column (identity normalisation, Cecilia's Phase 2 files): keep the
         # runs apart by adding the norm to the method name, e.g. tip_adapter+founder.
         if "norm" in d.columns:

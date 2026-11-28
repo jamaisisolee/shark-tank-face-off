@@ -11,7 +11,7 @@ the repository. It makes no new choices and re-scores nothing: it only copies fi
     uv run python scripts/export_results.py
 
 What is copied (see results/README.md for which paper table or figure each file feeds):
-  results/tables/eval/<group>/<split>/   evaluate.py summaries (metrics, per-class, confusion)
+  results/tables/eval/<group>/<split>/   evaluate.py CSVs (metrics, per-class, confusion)
   results/tables/leakage/                leakage_check.py runs on ViT-B/16 features
   results/tables/error_analysis/<split>/ error_analysis.py summaries
   results/tables/rq2/                    rq2.py frozen runs: metrics only (not the --placeholder test runs)
@@ -24,9 +24,9 @@ Left out on purpose:
   - PDFs: the paper's vector figures stay private with the paper;
   - leakage SYNTHETIC_* and rq2 PLACEHOLDER_*: pipeline self-tests on fake data, not results.
 
-The folders listed above are owned by this script and rebuilt from scratch on every run, so a
-result that disappears upstream also disappears here. results/README.md and the analysis tables
-that other scripts write straight into results/tables/ (e.g. identity_norm.*) are never touched.
+An export stops if an upstream folder is missing a previously published result. Files are copied
+through temporary paths before replacing published copies. results/README.md and the analysis
+tables that other scripts write straight into results/tables/ (e.g. identity_norm.*) are untouched.
 """
 
 import shutil
@@ -43,8 +43,8 @@ FIG_SRC = ROOT / "figures"
 SOURCE_ROOTS = [ROOT / "data" / "results", ROOT]
 
 TABLE_GROUPS = {  # group -> glob patterns relative to the group folder
-    "eval": ["*/*/summary.md", "*/*/metrics.csv", "*/*/per_class.csv", "*/*/confusion.csv",
-             "validation/summary.md", "validation/metrics.csv", "validation/per_class.csv",
+    "eval": ["*/*/metrics.csv", "*/*/per_class.csv", "*/*/confusion.csv",
+             "validation/metrics.csv", "validation/per_class.csv",
              "validation/confusion.csv"],
     "leakage": ["ViT-B-16_*.md", "ViT-B-16_*.csv", "RN50_*.md", "RN50_*.csv"],
     "error_analysis": ["*/summary.md", "*/by_subgroup.csv", "*/recall_by_class.csv",
@@ -61,24 +61,36 @@ FIGURES = [  # figures/<name>.png -> results/figures/<name>.png
 def find_source(group: str, patterns: list[str]) -> tuple[Path, list[Path]]:
     """First source folder that holds files matching the group's patterns (an empty or partial
     pipeline folder, e.g. one made by a later scoring run, must not shadow the shared copies)."""
+    dst = RES / "tables" / group
+    published = {f.relative_to(dst) for f in dst.rglob("*") if f.is_file()}
     for base in SOURCE_ROOTS:
         src = base / group
         files = sorted({f for p in patterns for f in src.glob(p) if f.is_file()}) if src.is_dir() else []
-        if files:
+        if files and published <= {f.relative_to(src) for f in files}:
             return src, files
-    raise SystemExit(f"'{group}': no files matched in {[str(b / group) for b in SOURCE_ROOTS]}")
+    raise SystemExit(f"'{group}': no complete source found in {[str(b / group) for b in SOURCE_ROOTS]}")
+
+
+def copy_file(src: Path, dst: Path) -> None:
+    """Keep the published copy intact if copying fails."""
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    pending = dst.with_name(dst.name + ".tmp")
+    try:
+        shutil.copy2(src, pending)
+        pending.replace(dst)
+    finally:
+        pending.unlink(missing_ok=True)
 
 
 def export_tables() -> int:
     n = 0
-    for group, patterns in TABLE_GROUPS.items():
-        src, files = find_source(group, patterns)  # find before deleting anything
+    sources = {group: find_source(group, patterns) for group, patterns in TABLE_GROUPS.items()}
+    for group in TABLE_GROUPS:
+        src, files = sources[group]
         dst = RES / "tables" / group
-        shutil.rmtree(dst, ignore_errors=True)
         for f in files:
             out = dst / f.relative_to(src)
-            out.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(f, out)
+            copy_file(f, out)
         print(f"tables/{group:15s} {len(files):3d} files  from {src.relative_to(ROOT)}/")
         n += len(files)
     return n
@@ -86,13 +98,11 @@ def export_tables() -> int:
 
 def export_figures() -> int:
     dst = RES / "figures"
-    shutil.rmtree(dst, ignore_errors=True)
-    dst.mkdir(parents=True)
     missing = [name for name in FIGURES if not (FIG_SRC / f"{name}.png").exists()]
     if missing:
         raise SystemExit(f"missing figures/{missing}.png: run the plot_*.py scripts first")
     for name in FIGURES:
-        shutil.copy2(FIG_SRC / f"{name}.png", dst / f"{name}.png")
+        copy_file(FIG_SRC / f"{name}.png", dst / f"{name}.png")
     print(f"figures/                {len(FIGURES):3d} files  from figures/")
     return len(FIGURES)
 

@@ -1,19 +1,12 @@
-# Reading founders' faces: few-shot CLIP for facial expressions in *Shark Tank* pitches
+# Reading founders' faces
 
-Computer-vision course project (Cecilia Lo Cicero, Jan, Alissa Sharuda).
+[![Shark Tank Face-Off presentation preview](docs/preview.jpg)](docs/index.html)
 
-**RQ1 (main).** On founder faces from *Shark Tank US*, with **people kept apart** between
-training and evaluation, how do zero-shot CLIP, Tip-Adapter (K = 1–32 shots and all 748 support
-faces), a linear probe and the specialist model EmoNet compare at recognising four displayed
-expressions: neutral, happy, surprised, negative? How much does a random (person-overlapping)
-split inflate the scores? Our extension: **identity-normalised Tip-Adapter**, which subtracts
-each founder's average face feature, with two controls.
+**[Presentation files](docs/)** · [Browse the results](results/README.md)
 
-**RQ2 (exploratory).** Do expression features add to a smile-only baseline for predicting
-on-air investment outcomes? 56 pitches, pre-registered plan in
-[`EXECUTION_PLAN.md`](EXECUTION_PLAN.md) ("RQ2 analysis plan").
+Clone the repository and open [`docs/index.html`](docs/index.html) in a browser to use the interactive presentation. Its dots are synthetic; the displayed scores and summary statistics are study results.
 
-## What is in this repository
+Computer vision course project by Cecilia Lo Cicero, Jan, and Alissa Sharuda. We compare methods for recognising **displayed** facial expressions in *Shark Tank US* pitches. The four classes are neutral, happy, surprised, and negative (angry, sad, or fear). A second, exploratory analysis asks whether expression features add information about on-air investment outcomes.
 
 | Folder / file | Content |
 |---|---|
@@ -29,56 +22,43 @@ git-ignored), because the footage is copyrighted. Team members share these priva
 
 ## Setup
 
-Python 3.14 with [uv](https://docs.astral.sh/uv/):
+## Findings
+
+On the targeted test sample, the frozen combined model reached 0.651 macro-F1, compared with 0.589 for zero-shot CLIP and 0.453 for EmoNet. On the random test sample, the corresponding scores were 0.597, 0.562, and 0.509. These are scores for this small, deliberately sampled research dataset, not estimates for facial expressions in general.
+
+CLIP's features carry strong founder identity information. Removing each founder's mean feature reduced identity leakage and helped a few-shot linear probe at K = 16 on the targeted test. Later pre-registered extensions based on identity directions, memory rescaling, and temporal smoothing did not beat their controls on test. The funding analysis involved only 56 pitches and found no reliable improvement from expression features. The [result tables and figures](results/README.md) give the exact settings, comparisons, and uncertainty intervals; [the execution record](EXECUTION_PLAN.md) documents when settings were selected and tested.
+
+## Repository map
+
+| Path | Purpose |
+|---|---|
+| `annotations/` | Pitch timing, founder splits, adjudicated expression labels, and four-class manifests |
+| `scripts/` | Data preparation, feature extraction, models, evaluation, and result generation |
+| `results/` | Shareable aggregate tables and figures; see its [index](results/README.md) |
+| `docs/` | Interactive presentation and its locally hosted assets; the 3D dots are illustrative |
+| `figures/pipeline.png` | Pipeline diagram |
+| `EXECUTION_PLAN.md` | Dated experiment decisions and run record |
+| `LABELLING_GUIDE.md` | Expression annotation rules and protocol |
+
+The main reusable scripts are `prepare_four_class_data.py`, `clip_features.py`, `clip_zeroshot.py`, `clip_tip_adapter.py`, `linear_probe.py`, `identity_norm.py`, `emonet_predict.py`, `fusion.py`, `evaluate.py`, and `rq2.py`. Other scripts produce the documented diagnostics and figures. One-time scripts that established the included labels and selections remain where needed for provenance. The exact result-to-script map is in [results/README.md](results/README.md).
+
+## Setup and reproduction
+
+Python 3.14 and [uv](https://docs.astral.sh/uv/) are required:
 
 ```bash
-uv sync
-uv run python scripts/<script>.py --help
+uv sync --locked
+uv run python scripts/prepare_four_class_data.py
 ```
 
-Apple-silicon GPUs (MPS) are used when available. Heavy jobs were run with
-`nice -n 10 … --threads 4`.
+The second command rebuilds the four-class CSVs from the committed annotation files. You can inspect the published aggregate results without running the models.
 
-## Pipeline (in order)
+Run the small regression suite with `uv run python -m unittest discover -s tests -v` and the presentation illustration check with `node tests/presentation.test.cjs`.
 
-| Step | Script(s) | Output (in `data/`) |
-|---|---|---|
-| 1. Pitch timestamps | `contact_sheets.py`, `prefill_pitches.py` → `annotations/pitches.csv` | 56 pitches, 4 timestamps each |
-| 2. Frames and shots | `extract_frames.py` | 29,914 frames, 13,935 shots |
-| 3. Faces | `detect_faces.py` (InsightFace) | 46,051 faces + embeddings |
-| 4. Sharks and founders | `cluster_faces.py`, `shark_gallery.py`, `founder_review.py`, `assign_founders.py` | 16,792 faces of 90 founders |
-| 5. Crops and splits | `make_crops.py`, `make_splits.py` | face (1.5×) and wide (3×) crops; person-disjoint splits |
-| 6. Labels | `label_tool.py`, `score_round2.py`, `sample_*.py`, `compare_labels.py`, `adjudicate.py`, `prepare_four_class_data.py` | `annotations/expression_labels.csv`, `annotations/four_class/` |
-| 7. Models | `clip_features.py`, `clip_zeroshot.py`, `clip_tip_adapter.py`, `identity_norm.py`, `linear_probe.py`, `emonet_predict.py`, `emonet_map.py`, `calibrate.py`, `fusion.py` | `data/features/`, `data/predictions/` |
-| 8. Evaluation | `evaluate.py`, `leakage_check.py`, `crop_compare.py`, `error_analysis.py`, `face_grid.py` | `data/results/` |
-| 9. Funding (RQ2) | `rq2.py` | `data/results/rq2/` |
+The footage, extracted frames, face crops, feature arrays, model weights, and per-face predictions are **not** in this repository. They live under the ignored `data/` directory in the original research environment. Consequently, the full image pipeline and scoring commands cannot be rerun from a fresh clone alone. With the licensed source footage and the required third-party model weights, the processing stages are `extract_frames.py` → `detect_faces.py` → `cluster_faces.py` / `assign_founders.py` → `make_crops.py` → `clip_features.py` and the model scripts → `evaluate.py`. See the script docstrings and [execution record](EXECUTION_PLAN.md) for inputs, frozen settings, and order. Do not reselect settings on the test set.
 
-Rules we keep: every setting is chosen on **validation** founders; the test set is scored
-**once**, after the settings are written down in `EXECUTION_PLAN.md`; `post_decision` faces are
-never used for funding prediction.
+## Data, ethics, and licenses
 
-## Evaluating predictions
+Face labels describe visible expressions, not a person's feelings or character. The targeted sample was selected using earlier model scores and does not estimate natural class prevalence. The exploratory funding analysis is observational and too small to support causal claims.
 
-All models write one CSV per run in the shared format
-
-```
-face_id, view, method, backbone, K, seed, p_neutral, p_happy, p_surprised, p_negative, pred
-```
-
-(`K` and `seed` empty for zero-shot CLIP and EmoNet; an optional `norm` column marks identity
-normalisation). Then:
-
-```bash
-uv run python scripts/evaluate.py --split validation --ref zeroshot data/predictions/<files>.csv
-uv run python scripts/make_fake_predictions.py   # fake files to test the analysis scripts
-```
-
-`evaluate.py` reports macro-F1, accuracy, per-class precision and recall, confusion matrices,
-the spread over support draws, and 95% CIs from a bootstrap over **founders**; the random and
-targeted test sets are always separate.
-
-## Licences and ethics
-
-Code: see [`LICENSE`](LICENSE). InsightFace pretrained models are for non-commercial research
-only; EmoNet is CC BY-NC-ND 4.0. Expression labels describe **displayed** expressions, not
-felt emotions. No footage, frames or face crops are distributed.
+The [MIT license](LICENSE) covers original material in this repository. It does not grant rights to *Shark Tank* footage, face crops, third-party datasets, or model weights. [InsightFace's pretrained models](https://github.com/deepinsight/insightface#license) are restricted to noncommercial research; [EmoNet](https://github.com/face-analysis/emonet/blob/master/LICENSE.txt) has a separate CC BY-NC-ND 4.0 license. Obtain and use those materials under their own terms. No footage or crops are distributed here.

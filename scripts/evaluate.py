@@ -1,4 +1,4 @@
-"""Evaluate prediction files: one scorer for every method (NEXT_STEPS Phase 1, Alissa).
+"""Evaluate prediction files: one scorer for every method.
 
 For every model run in the given prediction files, on one or more evaluation sets:
 
@@ -14,13 +14,13 @@ For every model run in the given prediction files, on one or more evaluation set
 
 The Round 1 random test set and the targeted test set are always reported separately.
 
-    uv run python scripts/evaluate.py --split validation data/predictions/fake/*.csv
+    uv run python scripts/evaluate.py --split validation data/predictions/<run>.csv
     uv run python scripts/evaluate.py --split test_random test_targeted <files>
     uv run python scripts/evaluate.py --split validation --ref zeroshot <files>
 
 A run is one (method, backbone, view, K); files with a `norm` column (identity
 normalisation) get the norm added to the method name, e.g. `tip_adapter+founder`.
-Writes data/results/eval/<split>/metrics.csv, per_class.csv, confusion.csv, summary.md.
+Writes data/results/eval/<split>/metrics.csv, per_class.csv, confusion.csv.
 Test sets are run ONCE, after the GATE (EXECUTION_PLAN.md).
 """
 
@@ -93,9 +93,11 @@ def evaluate_split(preds: pd.DataFrame, split: str, ref: str | None, n_boot: int
     for keys, run in d.groupby(RUN_KEYS, sort=False):
         info = dict(zip(RUN_KEYS, keys))
         label = run_label(info)
+        if run.duplicated(["seed", "face_id"]).any():
+            raise SystemExit(f"[{split}] {label}: duplicate prediction for a seed and face")
         n_faces = run.groupby("seed")["face_id"].nunique()
         if (n_faces != len(faces)).any():
-            print(f"warning [{split}]: {label} scores {n_faces.min()}–{n_faces.max()} of {len(faces)} faces")
+            raise SystemExit(f"[{split}] {label}: scores {n_faces.min()}–{n_faces.max()} of {len(faces)} faces")
         cm = founder_counts(run, founders)
         per_seed = scores_from_cm(cm.sum(axis=1))  # [seed, ...]
         b = boot_macro_f1(cm, w)
@@ -162,7 +164,6 @@ def evaluate_split(preds: pd.DataFrame, split: str, ref: str | None, n_boot: int
         "## Recall by class", "", to_md(rec, index=True), "",
         "## Precision by class", "", to_md(prec, index=True), "",
     ])
-    (out / "summary.md").write_text(md)
     return md
 
 
@@ -179,7 +180,7 @@ def main():
     for split in args.split:
         out = (args.out or ROOT / "data" / "results" / "eval") / split
         print(evaluate_split(preds, split, args.ref, args.n_boot, out))
-        print(f"wrote {out.relative_to(ROOT) if out.is_relative_to(ROOT) else out}/ metrics.csv, per_class.csv, confusion.csv, summary.md\n")
+        print(f"wrote {out.relative_to(ROOT) if out.is_relative_to(ROOT) else out}/ metrics.csv, per_class.csv, confusion.csv\n")
 
 
 if __name__ == "__main__":

@@ -18,7 +18,7 @@ Output, for each model and view:
 
 Saves as it goes: progress is written every 1024 crops to data/features/checkpoints/. If a run
 is stopped, start the same command again and it continues where it stopped. Runs that are
-already complete are skipped.
+already complete are skipped only when the crop contents still match.
 
 Usage (from the repository root):
     uv run scripts/clip_features.py --limit 5               # quick test on 5 face crops
@@ -26,6 +26,7 @@ Usage (from the repository root):
     uv run scripts/clip_features.py --view wide             # every wide crop, both models
 """
 import argparse
+import hashlib
 import shutil
 from pathlib import Path
 
@@ -60,6 +61,15 @@ def pick_device() -> str:
 
 
 TTAS = ["none", "flip"]  # test-time augmentation: "flip" = average of the crop and its mirror
+
+
+def crop_hashes(paths: list[Path]) -> list[str]:
+    """Content identity for cache and checkpoint reuse."""
+    hashes = []
+    for path in paths:
+        with path.open("rb") as crop:
+            hashes.append(hashlib.file_digest(crop, "sha256").hexdigest())
+    return hashes
 
 
 def feature_files(model_name: str, view: str, tta: str = "none") -> tuple[Path, Path]:
@@ -100,6 +110,7 @@ def encode(
     checkpoint_dir: Path | None = None,
     save_every: int = 1024,
     tta: str = "none",
+    hashes: list[str] | None = None,
 ) -> np.ndarray:
     """Run one CLIP model on all crops and return a (number of crops x feature size) array.
 
@@ -110,8 +121,11 @@ def encode(
     parts: dict[int, np.ndarray] = {}
     if checkpoint_dir is not None:
         checkpoint_dir.mkdir(parents=True, exist_ok=True)
-        # Crops and part size must be identical, otherwise old parts belong to another run.
-        crop_list = f"save_every={save_every}\n" + "\n".join(p.name for p in paths)
+        # Crop contents and part size must be identical, otherwise old parts belong to another run.
+        hashes = hashes if hashes is not None else crop_hashes(paths)
+        crop_list = f"save_every={save_every}\n" + "\n".join(
+            f"{p.as_posix()} {digest}" for p, digest in zip(paths, hashes)
+        )
         list_file = checkpoint_dir / "crops.txt"
         for leftover in checkpoint_dir.glob("tmp_*.npy"):  # half-saved part from a crash
             leftover.unlink()
@@ -181,21 +195,25 @@ def main() -> None:
     print(f"{len(paths)} {args.view} crops, running on {device}")
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
+    hashes = crop_hashes(paths)
     index = pd.DataFrame(
         {
             "row": range(len(paths)),
             "face_id": [p.stem for p in paths],
             "path": [p.relative_to(ROOT).as_posix() for p in paths],
+            "sha256": hashes,
         }
     )
 
     for name in args.models:
         npy, idx = feature_files(name, args.view, args.tta)
-        if npy.exists() and idx.exists() and pd.read_csv(idx)["face_id"].tolist() == index["face_id"].tolist():
-            print(f"{npy.relative_to(ROOT)} already complete for these crops, skipping")
-            continue
+        if npy.exists() and idx.exists():
+            saved = pd.read_csv(idx)
+            if set(index.columns) <= set(saved.columns) and saved[index.columns].equals(index):
+                print(f"{npy.relative_to(ROOT)} already complete for these crops, skipping")
+                continue
         ckpt = OUT_DIR / "checkpoints" / npy.stem
-        feats = encode(name, paths, device, args.batch_size, ckpt, args.save_every, args.tta)
+        feats = encode(name, paths, device, args.batch_size, ckpt, args.save_every, args.tta, hashes)
         np.save(npy, feats)
         index.to_csv(idx, index=False)
         # Finished: the parts are no longer needed (ignore errors, e.g. OneDrive locking a file).

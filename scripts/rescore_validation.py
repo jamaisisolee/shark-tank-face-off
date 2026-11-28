@@ -1,6 +1,6 @@
 """Rescore every Phase 1-2 validation prediction with the shared scorer (evaluate.py).
 
-GATE preparation (NEXT_STEPS Phase 2, Cecilia). Validation only: no test face is scored here.
+GATE preparation (see EXECUTION_PLAN.md). Validation only: no test face is scored here.
 
 1. Older prediction files (EmoNet, calibrated models) lack the shared-format columns
    (view, method, backbone, K, seed). Copies in the shared format are written to

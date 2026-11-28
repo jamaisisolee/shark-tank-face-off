@@ -22,6 +22,7 @@ on-air investment outcomes? 56 pitches, pre-registered plan in
 | `annotations/four_class/` | The benchmark: 2,054 labelled faces, 748 support / 500 validation / 186 random test + 620 targeted test, person-disjoint ([README](annotations/four_class/README.md)) |
 | `EXECUTION_PLAN.md` | Full record of every step, decision and number |
 | `NEXT_STEPS.md` | Team plan and who does what |
+| `presentation/` | Interactive showcase slides (`faceoff.html` + `emb.json`; `faceoff_standalone.html` opens by double-click, needs internet for fonts and three.js). Rebuild the data with `uv run --with scikit-learn scripts/export_deck_embedding.py` |
 
 **Not included:** the episodes, frames, face crops and anything derived from them (`data/`,
 git-ignored), because the footage is copyrighted. Team members share these privately.

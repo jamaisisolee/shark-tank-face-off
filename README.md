@@ -8,7 +8,19 @@ Clone the repository and open [`docs/index.html`](docs/index.html) in a browser 
 
 Computer vision course project by Cecilia Lo Cicero, Jan, and Alissa Sharuda. We compare methods for recognising **displayed** facial expressions in *Shark Tank US* pitches. The four classes are neutral, happy, surprised, and negative (angry, sad, or fear). A second, exploratory analysis asks whether expression features add information about on-air investment outcomes.
 
-The benchmark keeps founders, rather than individual frames, apart between support, validation, and test data. It contains 2,054 labelled faces: 748 in the support pool, 500 for validation, 186 in a random test sample, and 620 in a separately reported targeted test sample. The two test samples share held-out founders and are not independent replications. See [the data description](annotations/four_class/README.md) for the sampling limits.
+| Folder / file | Content |
+|---|---|
+| `scripts/` | All code: data pipeline, labelling tools, models, evaluation |
+| `annotations/` | Pitch timestamps, founder review, splits, expression labels (all manual work) |
+| `annotations/four_class/` | The benchmark: 2,054 labelled faces, 748 support / 500 validation / 186 random test + 620 targeted test, person-disjoint ([README](annotations/four_class/README.md)) |
+| `EXECUTION_PLAN.md` | Full record of every step, decision and number |
+| `NEXT_STEPS.md` | Team plan and who does what |
+| `presentation/` | Interactive showcase slides (`faceoff.html` + `emb.json`; `faceoff_standalone.html` opens by double-click, needs internet for fonts and three.js). Rebuild the data with `uv run --with scikit-learn scripts/export_deck_embedding.py` |
+
+**Not included:** the episodes, frames, face crops and anything derived from them (`data/`,
+git-ignored), because the footage is copyrighted. Team members share these privately.
+
+## Setup
 
 ## Findings
 

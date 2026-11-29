@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Poster game: guess the expression on six Shark Tank founders' faces, then see what CLIP, our combined model and our annotators said.">
+<meta name="theme-color" content="#121416">
+<title>Beat CLIP · Shark Tank Face-Off</title>
+<style>
+@font-face { font-family: "Hanken Grotesk"; src: url("../vendor/hanken-regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Hanken Grotesk"; src: url("../vendor/hanken-semibold.ttf") format("truetype"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Hanken Grotesk"; src: url("../vendor/hanken-extrabold.ttf") format("truetype"); font-weight: 800; font-display: swap; }
+@font-face { font-family: "Hanken Grotesk"; src: url("../vendor/hanken-italic.ttf") format("truetype"); font-style: italic; font-weight: 400; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("../vendor/jetbrains-regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("../vendor/jetbrains-semibold.ttf") format("truetype"); font-weight: 600; font-display: swap; }
+/* Layout: one phone-width column, like a detection readout on sonar; single dark look matching the deck and poster. */
+:root {
+  --abyss: #121416; --trench: #17252D; --trench-2: #1D3039; --bone: #F2EEE6; --sand: #BCAE93;
+  --sonar: #4FB3BF; --muted: #93988F; --line: rgba(242, 238, 230, .14); --line-2: rgba(242, 238, 230, .28);
+  --good: #7FD1A0; --bad: #F08A7E;
+  --neutral: #A3A49C; --happy: #F2C14E; --surprised: #B48CF0; --negative: #E2685A;
+  --display: "Hanken Grotesk", "Avenir Next", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { background: var(--abyss); }
+body { background: radial-gradient(120% 70% at 80% 0%, var(--trench-2), var(--trench) 40%, var(--abyss) 100%) fixed, var(--abyss);
+       color: var(--bone); font: 400 1rem/1.45 var(--display); margin: 0; }
+.wrap { max-width: 44rem; margin: 0 auto; padding-block: 1.75rem 3rem;
+        padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+        display: flex; flex-direction: column; gap: 1.5rem; }
+.kicker { font: 600 .72rem/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--sonar); }
+h1 { font-size: clamp(2.6rem, 11vw, 3.6rem); font-weight: 800; line-height: .95; letter-spacing: -.02em; margin: .4rem 0 .6rem; text-wrap: balance; }
+.intro { color: #D9D3C7; max-width: 36rem; margin: 0; }
+.intro b { color: var(--bone); }
+
+.faces { display: grid; grid-template-columns: repeat(auto-fit, minmax(17.5rem, 1fr)); gap: .9rem; }
+.card { position: relative; border: 1px dashed var(--line-2); border-radius: .5rem; padding: .9rem .9rem 1rem; background: rgba(23, 37, 45, .55);
+        display: flex; flex-direction: column; gap: .7rem; min-width: 0; }
+.card .tag { position: absolute; top: -1px; left: -1px; background: var(--sonar); color: var(--abyss); font: 600 .78rem/1 var(--mono);
+             padding: .38rem .55rem; border-radius: .5rem 0 .35rem 0; }
+.card h2 { margin: 0 0 0 3.6rem; font-size: 1rem; font-weight: 600; color: #D9D3C7; min-height: 1.2rem; }
+.choices { display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; }
+.choices button { font: 600 .78rem/1.1 var(--display); color: var(--bone); background: transparent; border: 2px solid var(--c); border-radius: 2rem;
+                  padding: .55rem .2rem; cursor: pointer; min-width: 0; overflow-wrap: anywhere; }
+.choices button:hover { background: color-mix(in srgb, var(--c) 18%, transparent); }
+.choices button[aria-pressed="true"] { background: var(--c); color: var(--abyss); }
+.choices button:focus-visible, .btn:focus-visible { outline: 3px solid var(--sonar); outline-offset: 2px; }
+.choices button:disabled { cursor: default; }
+
+.reveal { display: grid; gap: .45rem; font-size: .9rem; border-top: 1px solid var(--line); padding-top: .7rem; }
+.row { display: grid; grid-template-columns: 7.2rem 1fr auto; gap: .5rem; align-items: center; }
+.row .who { color: var(--muted); font: 400 .78rem/1.2 var(--mono); }
+.row .what { font-weight: 600; }
+.mark { font: 600 .8rem/1 var(--mono); padding: .22rem .45rem; border-radius: .25rem; }
+.mark.ok { color: var(--abyss); background: var(--good); }
+.mark.no { color: var(--abyss); background: var(--bad); }
+.mark.none { color: var(--muted); border: 1px solid var(--line-2); }
+.answer { display: inline-flex; align-items: center; gap: .4rem; }
+.dot { width: .75rem; height: .75rem; border-radius: 50%; display: inline-block; flex: none; }
+.story { color: #D9D3C7; font-size: .9rem; margin: .15rem 0 0; }
+
+.actions { display: flex; gap: .7rem; flex-wrap: wrap; align-items: center; }
+.btn { font: 600 1rem/1 var(--display); border-radius: 2rem; padding: .85rem 1.4rem; cursor: pointer; border: 2px solid var(--sonar); }
+.btn.primary { background: var(--sonar); color: var(--abyss); }
+.btn.ghost { background: transparent; color: var(--bone); border-color: var(--line-2); }
+.hint { color: var(--muted); font-size: .85rem; }
+
+.board { border: 1px solid var(--line-2); border-radius: .6rem; padding: 1rem 1.1rem; display: grid; gap: .8rem; background: rgba(18, 20, 22, .55); }
+.board h3 { margin: 0; font-size: 1.35rem; font-weight: 800; text-wrap: balance; }
+.scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .6rem; }
+.score { border: 1px solid var(--line); border-radius: .45rem; padding: .6rem .7rem; }
+.score .n { font-size: 1.9rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.score .n small { font-size: 1rem; color: var(--muted); font-weight: 600; }
+.score .l { font: 400 .75rem/1.25 var(--mono); color: var(--muted); margin-top: .3rem; }
+.score.you { border-color: var(--sonar); }
+.score.you .n { color: var(--sonar); }
+
+.facts { display: grid; gap: .7rem; }
+.facts h3 { margin: 0; font-size: 1.15rem; font-weight: 600; }
+.fact { display: grid; grid-template-columns: 7.5rem 1fr; gap: .9rem; align-items: baseline; border-top: 1px solid var(--line); padding-top: .7rem; }
+.fact .big { font-weight: 800; font-size: 1.45rem; color: var(--sonar); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.fact p { margin: 0; color: #D9D3C7; font-size: .93rem; }
+footer { color: var(--muted); font-size: .8rem; border-top: 1px solid var(--line); padding-top: .9rem; }
+footer p { margin: 0 0 .4rem; }
+footer a { color: var(--sonar); }
+@media (max-width: 380px) { .choices { grid-template-columns: repeat(2, 1fr); } .row { grid-template-columns: 6rem 1fr auto; } }
+@media (prefers-reduced-motion: no-preference) { .reveal, .board { animation: rise .35s ease-out both; } }
+@keyframes rise { from { transform: translateY(6px); opacity: .4; } to { transform: none; opacity: 1; } }
+</style>
+</head><body>
+
+<div class="wrap">
+  <header>
+    <div class="kicker">Shark Tank Face-Off · poster game</div>
+    <h1>Beat CLIP</h1>
+    <p class="intro">Look at faces <b>1–6 on the poster</b>. Pick the expression each founder shows, then reveal what the
+      answer was, what CLIP guessed, and whether our two annotators agreed.</p>
+  </header>
+
+  <div class="faces" id="faces"></div>
+
+  <div class="actions">
+    <button class="btn primary" id="reveal" type="button">Reveal answers</button>
+    <button class="btn ghost" id="reset" type="button" hidden>Play again</button>
+    <span class="hint" id="hint">0 of 6 picked</span>
+  </div>
+
+  <section class="board" id="board" hidden aria-live="polite"></section>
+
+  <section class="facts">
+    <h3>Why these faces are hard for CLIP</h3>
+    <div class="fact"><div class="big">66% vs 3%</div>
+      <p>CLIP's face features mostly encode <b>who</b> a founder is, not <b>what</b> they show: identity explains 66% of the variation, expression 3%.</p></div>
+    <div class="fact"><div class="big">+8.9 → +2.7</div>
+      <p>So a random train/test split hands out free F1 points, because the model has seen the person. Removing each founder's average face takes most of them back.</p></div>
+    <div class="fact"><div class="big">0.58 vs 0.53</div>
+      <p>Our combined model agrees with one annotator (Cohen's κ) about as well as the two annotators agree with each other.</p></div>
+  </section>
+
+  <footer>
+    <p>Faces are shown only on the printed poster: the footage is copyrighted. Answers are our team's adjudicated labels; the models are frozen and were scored once on held-out founders (random test set).</p>
+    <p>KernelZ · Cecilia Lo Cicero, Alissa Sharuda, Jan Szkulepa · Bocconi 20600 · code and results: <a href="https://github.com/jamaisisolee/shark-tank-face-off">github.com/jamaisisolee/shark-tank-face-off</a> · <a href="../">project presentation</a></p>
+  </footer>
+</div>
+
+<script>
+const CLASSES = [["neutral", "var(--neutral)"], ["happy", "var(--happy)"], ["surprised", "var(--surprised)"], ["negative", "var(--negative)"]];
+const COLOR = Object.fromEntries(CLASSES);
+// From figures/poster/game.json (scripts/plot_poster.py): adjudicated label, both annotators' labels, frozen predictions.
+const FACES = [
+  { n: 1, answer: "happy", humans: ["happy", "happy"], clip: "happy", combined: "happy", emonet: "happy",
+    story: "The warm-up. Every rater gets this one." },
+  { n: 2, answer: "neutral", humans: ["neutral", "neutral"], clip: "neutral", combined: "neutral", emonet: "surprised",
+    story: "The founder is just talking. An open mouth fools the specialist EmoNet into “surprised”; our CLIP prompts describe talking faces as neutral." },
+  { n: 3, answer: "happy", humans: ["neutral", "happy"], clip: "neutral", combined: "happy", emonet: "happy",
+    story: "A small smirk. Our two annotators split, CLIP missed it, and the combined model caught it." },
+  { n: 4, answer: "negative", humans: ["neutral", "negative"], clip: "negative", combined: "negative", emonet: "negative",
+    story: "A pressed, unhappy mouth. The annotators split between neutral and negative; every model said negative." },
+  { n: 5, answer: "surprised", humans: ["neutral", "surprised"], clip: "surprised", combined: "surprised", emonet: "surprised",
+    story: "Raised brows mid-sentence. The annotators split; all three models said surprised." },
+  { n: 6, answer: "negative", humans: ["negative", "negative"], clip: "neutral", combined: "neutral", emonet: "negative",
+    story: "A grimace while talking. Both annotators said negative, but CLIP and the combined model read it as neutral." },
+];
+const KEY = "beat-clip-guesses";
+let guesses = {};
+let revealed = false;
+try { guesses = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { guesses = {}; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(guesses)); } catch (e) { /* storage unavailable */ } };
+
+const facesEl = document.getElementById("faces");
+const hint = document.getElementById("hint");
+const board = document.getElementById("board");
+const revealBtn = document.getElementById("reveal");
+const resetBtn = document.getElementById("reset");
+
+const mark = (guess, answer) => guess ? `<span class="mark ${guess === answer ? "ok" : "no"}">${guess === answer ? "✓" : "✗"}</span>`
+                                      : `<span class="mark none">—</span>`;
+const lab = (c) => `<span class="answer"><i class="dot" style="background:${COLOR[c]}"></i>${c}</span>`;
+
+function render() {
+  facesEl.innerHTML = FACES.map(f => {
+    const g = guesses[f.n];
+    const buttons = CLASSES.map(([c, col]) =>
+      `<button type="button" id="f${f.n}-${c}" style="--c:${col}" aria-pressed="${g === c}" data-face="${f.n}" data-c="${c}" ${revealed ? "disabled" : ""}>${c}</button>`).join("");
+    const agree = f.humans[0] === f.humans[1];
+    const reveal = !revealed ? "" : `
+      <div class="reveal">
+        <div class="row"><span class="who">answer</span><span class="what">${lab(f.answer)}</span><span></span></div>
+        <div class="row"><span class="who">you</span><span class="what">${g ? lab(g) : "no pick"}</span>${mark(g, f.answer)}</div>
+        <div class="row"><span class="who">zero-shot CLIP</span><span class="what">${lab(f.clip)}</span>${mark(f.clip, f.answer)}</div>
+        <div class="row"><span class="who">combined model</span><span class="what">${lab(f.combined)}</span>${mark(f.combined, f.answer)}</div>
+        <div class="row"><span class="who">EmoNet</span><span class="what">${lab(f.emonet)}</span>${mark(f.emonet, f.answer)}</div>
+        <div class="row"><span class="who">annotators</span><span class="what">${agree ? "both said " + f.humans[0] : "split: " + f.humans.join(" vs ")}</span><span></span></div>
+        <p class="story">${f.story}</p>
+      </div>`;
+    return `<article class="card"><span class="tag">FACE ${f.n}</span><h2>${g ? "your pick: " + g : "pick one"}</h2>
+      <div class="choices" role="group" aria-label="Expression for face ${f.n}">${buttons}</div>${reveal}</article>`;
+  }).join("");
+  const picked = Object.keys(guesses).length;
+  hint.textContent = revealed ? "" : `${picked} of 6 picked`;
+  revealBtn.hidden = revealed;
+  resetBtn.hidden = !revealed;
+  board.hidden = !revealed;
+  if (revealed) renderBoard();
+}
+
+function renderBoard() {
+  const score = key => FACES.filter(f => (key === "you" ? guesses[f.n] : f[key]) === f.answer).length;
+  const you = score("you"), clip = score("clip");
+  const verdict = you > clip ? "You beat CLIP." : you === clip ? "A tie with CLIP." : "CLIP wins this round.";
+  const split = FACES.filter(f => f.humans[0] !== f.humans[1]).length;
+  board.innerHTML = `<h3>${verdict}</h3>
+    <div class="scores">
+      <div class="score you"><div class="n">${you}<small>/6</small></div><div class="l">you</div></div>
+      <div class="score"><div class="n">${clip}<small>/6</small></div><div class="l">zero-shot CLIP</div></div>
+      <div class="score"><div class="n">${score("combined")}<small>/6</small></div><div class="l">our combined model</div></div>
+      <div class="score"><div class="n">${score("emonet")}<small>/6</small></div><div class="l">EmoNet (specialist)</div></div>
+    </div>
+    <p class="hint" style="margin:0">Our own annotators disagreed on ${split} of these 6 faces, so a low score is in good company.</p>`;
+}
+
+facesEl.addEventListener("click", e => {
+  const b = e.target.closest("button[data-face]");
+  if (!b || revealed) return;
+  const n = Number(b.dataset.face);
+  guesses[n] = guesses[n] === b.dataset.c ? undefined : b.dataset.c;
+  if (!guesses[n]) delete guesses[n];
+  save();
+  render();
+});
+revealBtn.addEventListener("click", () => { revealed = true; render(); board.scrollIntoView({ behavior: "smooth", block: "nearest" }); });
+resetBtn.addEventListener("click", () => { revealed = false; guesses = {}; save(); render(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+render();
+</script>
+</body></html>

@@ -1,46 +1,77 @@
-# Reading founders' faces
+# Who, Not What: Identity Dominates CLIP Features in Few-Shot Expression Recognition on Unseen Founders
 
-[![Shark Tank Face-Off presentation preview](docs/preview.jpg)](docs/index.html)
+Cecilia Lo Cicero · Jan Szkulepa · Alissa Sharuda\
+Final project, 20600 Deep Learning for Computer Vision, Bocconi University
 
-**[Presentation files](docs/)** · [Browse the results](results/README.md)
+[![Shark Tank Face-Off presentation preview](docs/preview.jpg)](https://jamaisisolee.github.io/shark-tank-face-off/)
 
-Clone the repository and open [`docs/index.html`](docs/index.html) in a browser to use the interactive presentation. Its dots are synthetic; the displayed scores and summary statistics are study results.
+**[Interactive presentation](https://jamaisisolee.github.io/shark-tank-face-off/)** ·
+**[Beat CLIP game](https://jamaisisolee.github.io/shark-tank-face-off/beat-clip/)** ·
+[Results tables and figures](results/README.md) · [Report source](paper_final/main.tex)
 
-Computer vision course project by Cecilia Lo Cicero, Jan, and Alissa Sharuda. We compare methods for recognising **displayed** facial expressions in *Shark Tank US* pitches. The four classes are neutral, happy, surprised, and negative (angry, sad, or fear). A second, exploratory analysis asks whether expression features add information about on-air investment outcomes.
+We recognise **displayed** facial expressions of founders in *Shark Tank US* pitches: neutral,
+happy, surprised and negative (angry, sad or fear). We compare zero-shot CLIP, Tip-Adapter, a
+linear probe and the expression specialist EmoNet on a new person-disjoint benchmark: 2,054
+labelled faces of 90 founders from 56 pitches in 14 episodes, where no test founder appears in
+the labelled support or validation data. An exploratory second question asks whether the
+resulting expression features add information about funding outcomes.
 
-| Folder / file | Content |
-|---|---|
-| `scripts/` | All code: data pipeline, labelling tools, models, evaluation |
-| `annotations/` | Pitch timestamps, founder review, splits, expression labels (all manual work) |
-| `annotations/four_class/` | The benchmark: 2,054 labelled faces, 748 support / 500 validation / 186 random test + 620 targeted test, person-disjoint ([README](annotations/four_class/README.md)) |
-| `EXECUTION_PLAN.md` | Full record of every step, decision and number |
-| `NEXT_STEPS.md` | Team plan and who does what |
-| `presentation/` | Interactive showcase slides (`faceoff.html` + `emb.json`; `faceoff_standalone.html` opens by double-click, needs internet for fonts and three.js). Rebuild the data with `uv run --with scikit-learn scripts/export_deck_embedding.py` |
+## Main findings
 
-**Not included:** the episodes, frames, face crops and anything derived from them (`data/`,
-git-ignored), because the footage is copyrighted. Team members share these privately.
+**1. CLIP sees *who* before *what*.** Founder identity explains 64.9% of the variance of CLIP
+ViT-B/16 face features and expression only 2.0%, and a face's nearest labelled neighbour is the
+same person 99% of the time. Tip-Adapter's cache therefore retrieves look-alike people rather than
+matching expressions: it votes worse than a constant guess, and validation switches it off.
 
-## Setup
+**2. A label-free fix: subtract the person.** Subtracting each founder's mean feature over their
+unlabelled frames lifts a 16-shot linear probe from 0.377 to 0.442 macro-F1 (+6.5 points, 95% CI
+[+2.8, +9.5]). Two matched controls, subtracting the global mean or a *different* founder's mean,
+do not, so the gain comes from removing identity rather than from re-centring.
 
-## Findings
+**3. Splitting by face instead of by person inflates scores.** If the same founders appear on both
+sides of the split, the linear probe gains +8.9 macro-F1 points just by recognising people.
+Subtracting the founder's mean cuts this to +2.7; the controls change it by less than a point.
 
-On the targeted test sample, the frozen combined model reached 0.651 macro-F1, compared with 0.589 for zero-shot CLIP and 0.453 for EmoNet. On the random test sample, the corresponding scores were 0.597, 0.562, and 0.509. These are scores for this small, deliberately sampled research dataset, not estimates for facial expressions in general.
+![Inflation from a random face split, with and without identity normalisation](results/figures/leakage_norm.png)
 
-CLIP's features carry strong founder identity information. Removing each founder's mean feature reduced identity leakage and helped a few-shot linear probe at K = 16 on the targeted test. Later pre-registered extensions based on identity directions, memory rescaling, and temporal smoothing did not beat their controls on test. The funding analysis involved only 56 pitches and found no reliable improvement from expression features. The [result tables and figures](results/README.md) give the exact settings, comparisons, and uncertainty intervals; [the execution record](EXECUTION_PLAN.md) documents when settings were selected and tested.
+**4. On held-out founders, a general model beats the specialist.** With every setting frozen before
+a single test run (macro-F1, 27 test founders):
+
+| Model | Random test (186 faces) | Targeted test (620 faces) |
+|---|---|---|
+| Combined model (stacked) | **0.597** | **0.651** |
+| Zero-shot CLIP ViT-B/16 | 0.562 | 0.589 |
+| EmoNet (expression specialist) | 0.509 | 0.453 |
+
+The random set keeps the natural class mix; the targeted set adds rare-class faces of the same
+founders. The combined model agrees with a single annotator as well as a second human does
+(Cohen's κ 0.58 vs. 0.53 between humans).
+
+**5. Honest negatives.** Three pre-registered extensions (identity directions, a rescaled cache and
+temporal smoothing) gained on validation but failed their test rule. In the exploratory funding
+analysis, no feature set predicts deals in 56 pitches: every interval includes chance.
+
+These are results on a small, deliberately sampled research dataset, not estimates for facial
+expressions in general. The [results index](results/README.md) gives every number with its
+confidence interval and the script that produced it.
 
 ## Repository map
 
-| Path | Purpose |
+| Path | Content |
 |---|---|
-| `annotations/` | Pitch timing, founder splits, adjudicated expression labels, and four-class manifests |
-| `scripts/` | Data preparation, feature extraction, models, evaluation, and result generation |
-| `results/` | Shareable aggregate tables and figures; see its [index](results/README.md) |
-| `docs/` | Interactive presentation and its locally hosted assets; the 3D dots are illustrative |
-| `figures/pipeline.png` | Pipeline diagram |
-| `EXECUTION_PLAN.md` | Dated experiment decisions and run record |
-| `LABELLING_GUIDE.md` | Expression annotation rules and protocol |
+| `annotations/` | Pitch timestamps, founder review, adjudicated expression labels (all manual work) |
+| `annotations/four_class/` | The benchmark: 748 support / 500 validation / 186 random test + 620 targeted test faces, person-disjoint ([README](annotations/four_class/README.md)) |
+| `scripts/` | Data pipeline, labelling tools, models, evaluation and figures |
+| `results/` | Aggregate result tables and figures; see its [index](results/README.md) |
+| `paper_final/` | LaTeX source of the final report (CVPR 2026 template) |
+| `docs/` | Interactive presentation and Beat CLIP game, served on GitHub Pages; the 3D dots are illustrative, the scores are study results |
+| `presentation/` | Interactive showcase slides (`faceoff_standalone.html` opens by double-click) |
+| `EXECUTION_PLAN.md` | Dated record of every experiment decision, frozen setting and test run |
+| `LABELLING_GUIDE.md` | Expression annotation rules |
 
-The main reusable scripts are `prepare_four_class_data.py`, `clip_features.py`, `clip_zeroshot.py`, `clip_tip_adapter.py`, `linear_probe.py`, `identity_norm.py`, `emonet_predict.py`, `fusion.py`, `evaluate.py`, and `rq2.py`. Other scripts produce the documented diagnostics and figures. One-time scripts that established the included labels and selections remain where needed for provenance. The exact result-to-script map is in [results/README.md](results/README.md).
+The main scripts are `prepare_four_class_data.py`, `clip_features.py`, `clip_zeroshot.py`,
+`clip_tip_adapter.py`, `linear_probe.py`, `identity_norm.py`, `emonet_predict.py`, `fusion.py`,
+`evaluate.py` and `rq2.py`; [results/README.md](results/README.md) maps each result to its script.
 
 ## Setup and reproduction
 
@@ -48,17 +79,26 @@ Python 3.14 and [uv](https://docs.astral.sh/uv/) are required:
 
 ```bash
 uv sync --locked
-uv run python scripts/prepare_four_class_data.py
+uv run python scripts/prepare_four_class_data.py   # rebuilds the four-class CSVs from the annotations
+uv run python -m unittest discover -s tests -v      # regression tests
 ```
 
-The second command rebuilds the four-class CSVs from the committed annotation files. You can inspect the published aggregate results without running the models.
+The footage, frames, face crops, feature arrays, model weights and per-face predictions are
+**not** in this repository (the footage is copyrighted; they live in the git-ignored `data/`), so
+the image pipeline cannot be rerun from a fresh clone. With licensed footage and the third-party
+model weights, the stages are `extract_frames.py` → `detect_faces.py` → `cluster_faces.py` /
+`assign_founders.py` → `make_crops.py` → `clip_features.py` and the model scripts →
+`evaluate.py`; the [execution record](EXECUTION_PLAN.md) gives inputs, frozen settings and order.
+Do not reselect settings on the test set.
 
-Run the small regression suite with `uv run python -m unittest discover -s tests -v` and the presentation illustration check with `node tests/presentation.test.cjs`.
+## Data, ethics and licenses
 
-The footage, extracted frames, face crops, feature arrays, model weights, and per-face predictions are **not** in this repository. They live under the ignored `data/` directory in the original research environment. Consequently, the full image pipeline and scoring commands cannot be rerun from a fresh clone alone. With the licensed source footage and the required third-party model weights, the processing stages are `extract_frames.py` → `detect_faces.py` → `cluster_faces.py` / `assign_founders.py` → `make_crops.py` → `clip_features.py` and the model scripts → `evaluate.py`. See the script docstrings and [execution record](EXECUTION_PLAN.md) for inputs, frozen settings, and order. Do not reselect settings on the test set.
+Labels describe visible expressions, not a person's feelings or character. The funding analysis is
+observational and too small to support causal claims. The report's figures are not committed
+because two of them contain frames of the footage.
 
-## Data, ethics, and licenses
-
-Face labels describe visible expressions, not a person's feelings or character. The targeted sample was selected using earlier model scores and does not estimate natural class prevalence. The exploratory funding analysis is observational and too small to support causal claims.
-
-The [MIT license](LICENSE) covers original material in this repository. It does not grant rights to *Shark Tank* footage, face crops, third-party datasets, or model weights. [InsightFace's pretrained models](https://github.com/deepinsight/insightface#license) are restricted to noncommercial research; [EmoNet](https://github.com/face-analysis/emonet/blob/master/LICENSE.txt) has a separate CC BY-NC-ND 4.0 license. Obtain and use those materials under their own terms. No footage or crops are distributed here.
+The [MIT license](LICENSE) covers original material in this repository. It does not grant rights to
+*Shark Tank* footage, face crops, third-party datasets or model weights.
+[InsightFace's pretrained models](https://github.com/deepinsight/insightface#license) are restricted
+to noncommercial research; [EmoNet](https://github.com/face-analysis/emonet/blob/master/LICENSE.txt)
+is licensed CC BY-NC-ND 4.0. Obtain and use those materials under their own terms.

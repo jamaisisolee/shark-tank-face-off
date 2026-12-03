@@ -1,0 +1,793 @@
+% CVPR 2026 Paper Template; see https://github.com/cvpr-org/author-kit (tag CVPR2026-v1(latex))
+% Final report, 20600 Deep Learning for Computer Vision, Bocconi University.
+% Build: tectonic main.tex   (or latexmk -pdf main.tex; or upload this folder to Overleaf)
+% Figures: uv run python scripts/plot_paper.py  (from the repository root) -> figures/*.pdf
+% Every number below comes from the committed tables in results/tables (see results/README.md).
+% Limit (course rules): 6 pages + references; the appendix after the references holds only
+% figures and tables.
+
+\documentclass[10pt,twocolumn,letterpaper]{article}
+
+%%%%%%%%% PAPER TYPE
+% Camera-ready layout (named authors, no review line numbers), with page numbers so that the
+% 6-page limit can be checked, as in the CVF open-access versions of CVPR papers.
+\usepackage[pagenumbers]{cvpr}
+
+% Import additional packages in the preamble file, before hyperref
+\input{preamble}
+
+\definecolor{cvprblue}{rgb}{0.21,0.49,0.74}
+\usepackage[pagebackref,breaklinks,colorlinks,allcolors=cvprblue]{hyperref}
+
+\graphicspath{{figures/}}
+\raggedbottom  % columns may end at different heights instead of stretching the gaps
+
+%%%%%%%%% PAPER ID
+\def\paperID{*****} % not used in the camera-ready layout
+\def\confName{CVPR}
+\def\confYear{2026}
+
+%%%%%%%%% TITLE
+\title{Who, Not What: Identity Dominates CLIP Features in\\Few-Shot Expression Recognition on Unseen Founders}
+
+%%%%%%%%% AUTHORS
+\author{Cecilia Lo Cicero \qquad Alissa Sharuda \qquad Jan Szkulepa\\
+Bocconi University, Milan, Italy\\
+{\small 20600 Deep Learning for Computer Vision, course project}}
+
+\begin{document}
+
+%%%%%%%%% TITLE AND TEASER (full width, page 1)
+\twocolumn[{%
+\renewcommand\twocolumn[1][]{#1}%
+\maketitle
+\vspace{-2.0em}
+\begin{center}
+  \includegraphics[width=\textwidth]{teaser}
+  \captionof{figure}{\textbf{CLIP sees \emph{who} before \emph{what}.} (a)~CLIP ViT-B/16 cosine
+    similarity: one founder with two expressions (0.93) vs.\ two founders with one expression (0.68).
+    Over 1,248 support and validation faces such pairs average 0.88 vs.\ 0.68, and a same-person pair
+    is closer than a same-expression pair 97.9\% of the time, so a memory of labelled faces retrieves
+    look-alike people. (b)~Our label-free fix subtracts the founder's mean feature over unlabelled frames (shown
+    on pixels for intuition). Frames: \emph{Shark Tank} (ABC), academic illustration.}
+  \label{fig:teaser}
+\end{center}
+\vspace{0.4em}
+}]
+
+%%%%%%%%% ABSTRACT
+\begin{abstract}
+Few-shot adaptation of vision--language models is benchmarked on objects and scenes, where the
+nearest labelled example usually shares the query's class. We show that this fails for facial
+expressions. On a new person-disjoint benchmark of 2,054 founder faces from 56 \emph{Shark Tank}
+pitches with four expression labels, founder identity explains 65\% of the variance of
+CLIP ViT-B/16 face features and expression only 2\%, so a face's most similar labelled face is the
+same person 99\% of the time. Tip-Adapter, which predicts from the labels of similar faces,
+therefore copies labels from look-alike people, is less accurate than always answering
+``neutral'', and is switched off by validation. A label-free fix, subtracting each
+founder's mean feature over unlabelled frames, improves a 16-shot linear probe by $+6.5$ macro-F1
+points on the targeted test set (95\% CI $[+2.8,+9.5]$) and cuts the inflation of an identity-leaking random split from
+$+8.9$ to $+2.7$ points, while two matched controls neither improve the probe nor cut the
+inflation by more than a point. With every setting frozen before a single test run, zero-shot
+CLIP beats the specialist EmoNet on unseen founders (0.589 vs.\ 0.453), and a stacked
+model reaches 0.651 and agrees with an annotator as well as a second human does.\newline
+Code: \href{https://github.com/jamaisisolee/shark-tank-face-off}{github.com/jamaisisolee/shark-tank-face-off}.
+\end{abstract}
+
+%%%%%%%%% 1. INTRODUCTION
+\section{Introduction}
+\label{sec:intro}
+
+Facial expressions are increasingly measured from video in management and finance research,
+including entrepreneurial pitches, where displayed joy and smiling have been linked to
+funding~\cite{jiang2019joy,warnick2021express,hu2025persuading,stefanidis2025smiles}. These
+studies rely on off-the-shelf recognisers trained on curated
+photographs~\cite{goodfellow2013fer,mollahosseini2019affectnet}, not on footage like theirs.
+Applying expression recognition to broadcast television is difficult: founders talk, turn away
+from the camera and are filmed in fast cuts (the median shot in our data lasts 1.9\,s).
+
+Vision--language models such as CLIP~\cite{radford2021clip} recognise expressions zero-shot from
+text prompts and can be adapted with a handful of labelled examples, training-free with
+Tip-Adapter~\cite{zhang2022tipadapter} or with a linear probe~\cite{radford2021clip,huang2024lpplusplus}.
+These methods were designed for object and scene datasets, where the most similar labelled image
+tends to share the query's class. Faces break this assumption (\cref{fig:teaser}a): CLIP features
+of one founder showing different expressions have mean cosine similarity 0.88, those of different
+founders showing the same expression only 0.68. A memory of labelled faces thus retrieves
+identities rather than expressions, and a split that lets a person appear in both training and
+test data rewards identity recognition, a form of leakage~\cite{kapoor2023leakage} and shortcut
+learning~\cite{geirhos2020shortcut}.
+
+We study this phenomenon on 14 episodes of \emph{Shark Tank US}. Every face is tied to a known
+founder, which enables a strictly person-disjoint evaluation and a label-free estimate of each
+founder's typical appearance from unlabelled frames. Our main question (\textbf{\textit{RQ1}}) is \textit{how well
+zero-shot CLIP, Tip-Adapter, a linear probe and the specialist EmoNet~\cite{toisoul2021emonet}
+recognise four expressions on founders never seen in training, and how much identity inflates
+their scores when a person appears on both sides of the split}. An exploratory question
+(\textbf{\textit{RQ2}}) is \textit{whether expressions, particularly positive ones, help predict funding outcomes}.
+
+\paragraph{Contributions.}
+\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
+  \item \textbf{A person-disjoint benchmark and protocol}: 2,054 faces of 90 founders, a random and
+        a targeted test set, all settings frozen before one test run, and founder-level bootstrap
+        intervals (\cref{sec:eval,sec:data}).
+  \item \textbf{A diagnosis}: identity explains 65\% of CLIP face-feature variance and expression
+        2\%, so Tip-Adapter's cache votes worse than a constant guess (\cref{sec:diagnosis}).
+  \item \textbf{A label-free fix with matched controls}: founder-mean normalisation (FMN) lifts
+        the 16-shot probe by $+6.5$ points and removes most of the leakage inflation; subtracting a
+        global or a wrong founder's mean does neither (\cref{sec:fewshot,sec:leakage}).
+  \item \textbf{An honest evaluation}: zero-shot CLIP beats a specialist, a stacked model matches
+        human agreement, three pre-registered fixes that won on validation failed on test, and
+        expressions do not predict deals in 56 pitches (\cref{sec:experiments}).
+\end{itemize}
+
+%%%%%%%%% 2. RELATED WORK
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Facial-expression recognition.}
+Deep-learning expression classifiers are trained on in-the-wild datasets such as
+FER2013~\cite{goodfellow2013fer} and AffectNet~\cite{mollahosseini2019affectnet}.
+EmoNet~\cite{toisoul2021emonet} predicts eight
+expressions with valence and arousal. Surveys stress that results depend on the protocol and that
+subject-independent splits are needed~\cite{li2022fersurvey}. Identity is a known nuisance: IACNN
+learns identity-invariant features with an identity-sensitive contrastive
+loss~\cite{meng2017iacnn}, and DeRL classifies the expression residue left after generating a
+subject's neutral face~\cite{yang2018derl}. Both need identity or neutral-face labels in training; our normalisation is a label-free, feature-space analogue of the residue idea on a
+frozen backbone. Facial movements are not reliable readouts of felt
+emotion~\cite{barrett2019reconsidered}, so our labels describe displayed expressions only.
+
+\paragraph{Vision--language models and few-shot adaptation.}
+CLIP~\cite{radford2021clip} aligns images and text from 400M pairs and classifies zero-shot against
+embedded class prompts; FaRL~\cite{zheng2022farl} and DFER-CLIP~\cite{zhao2023dferclip} show that
+such representations carry expression information. CoOp~\cite{zhou2022coop} learns prompt vectors
+and CLIP-Adapter~\cite{gao2024clipadapter} a residual adapter by gradient training, while
+Tip-Adapter~\cite{zhang2022tipadapter} is training-free: it caches the few-shot features and labels
+and adds a similarity-weighted vote to the zero-shot logits. LP++~\cite{huang2024lpplusplus} shows
+that a well-tuned linear probe is a strong few-shot baseline. All were developed and evaluated on
+object and scene benchmarks; we show that on faces, the feature similarity they rely on is
+dominated by identity.
+
+\paragraph{Leakage, and expressions in funding pitches.}
+Train--test overlap inflates reported performance across ML-based
+science~\cite{kapoor2023leakage}; when evaluating faces, the natural leak is the person. This
+matters for applied work, where founders' displayed affect has been linked to investor decisions:
+peak joy~\cite{jiang2019joy}, happiness, anger, fear and sadness~\cite{warnick2021express},
+video-based persuasion~\cite{hu2025persuading} and smiles, including in 1,091 \emph{Shark Tank}
+pitches~\cite{stefanidis2025smiles}. These studies use off-the-shelf recognisers; our contribution
+is on the measurement side.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{pipeline}
+  \caption{\textbf{Pipeline.} From broadcast episodes to labelled, identity-tagged founder faces; a
+    frozen CLIP encoder, our label-free founder-mean normalisation, classifiers of increasing label
+    use, and a person-disjoint evaluation with founder-level bootstrap intervals.}
+  \label{fig:pipeline}
+\end{figure*}
+
+%%%%%%%%% 3. METHODOLOGY
+\section{Methodology}
+\label{sec:method}
+
+\paragraph{Setting.}
+Each face crop $x$ belongs to a founder $p(x)$, known from face clustering without expression
+labels. Labelled support faces ($K$ per class, or all) come from support founders, disjoint from
+the evaluation founders. Let $f(x)\in\mathbb{R}^d$ be the L2-normalised CLIP image feature and
+$C=4$ the number of classes (neutral, happy, surprised, negative). A method may also use the unlabelled faces $U_p$ of any founder $p$,
+test founders included: a video provides many unlabelled frames of each person.
+
+\paragraph{Zero-shot CLIP.}
+Class scores are scaled cosine similarities with text features~\cite{radford2021clip},
+\begin{equation}
+  \ell_{\text{zs}}(x) = 100\, f(x)\, W^{\top},
+  \label{eq:zs}
+\end{equation}
+where row $c$ of $W$ is the normalised mean embedding of prompt templates filled with class
+words. The prompt recipe was chosen on validation founders; for ViT-B/16 it adds TV-pitch templates and lists ``talking'' as a neutral word, because
+talking mouths were misread as surprise (validation macro-F1 0.499\,$\rightarrow$\,0.554).
+
+\paragraph{Tip-Adapter.}
+Tip-Adapter~\cite{zhang2022tipadapter} stores the $N$ support features as keys
+$F\in\mathbb{R}^{N\times d}$ and their one-hot labels as values $L\in\{0,1\}^{N\times C}$:
+\begin{equation}
+  \ell_{\text{tip}}(x) = \ell_{\text{zs}}(x) + \alpha \exp\!\big(-\beta\,(1 - f(x)F^{\top})\big)\,\tilde L .
+  \label{eq:tip}
+\end{equation}
+The exponential is applied element-wise; $\alpha$ sets how much the cache is trusted and $\beta$
+how sharply only close faces vote. With all 748 support faces we re-weight unbalanced classes,
+$\tilde L_{nc}=L_{nc}N/(C N_c)$ (otherwise the cache predicts only neutral), else we set $\tilde L=L$.
+
+\paragraph{Linear probe.}
+As the trained counterpart we fit multinomial logistic regression with an L2 penalty $\lambda$ on
+standardised features (class-weighted when the support is unbalanced). ``Probe + zero-shot'' pools
+it with CLIP, $\log p(c\,|\,x) \propto (1-w)\log p_{\text{probe}} + w\log p_{\text{zs}}$, with $w$
+chosen on validation.
+
+\paragraph{Founder-mean normalisation (\ours, ours).}
+To remove the person before comparing faces, we subtract the founder's mean feature,
+\begin{equation}
+  \hat f(x) = \frac{f(x) - \mu_{p(x)}}{\lVert f(x) - \mu_{p(x)} \rVert}, \qquad
+  \mu_p = \frac{1}{|U_p|}\sum_{u\in U_p} f(u),
+  \label{eq:fmn}
+\end{equation}
+where $U_p$ holds founder $p$'s unlabelled faces (163 on average, at least 51), so the estimate is
+stable and label-free. \emph{Where \ours is applied:} only where labelled CLIP image features are
+learned from or compared, \ie the probe's inputs and Tip-Adapter's keys and query (\cref{eq:tip}).
+Zero-shot CLIP (its text features have no founder) and EmoNet (not CLIP-based) stay raw, also
+inside the pooled and combined models. Two
+\emph{controls} separate identity removal from re-centring: subtracting the \emph{global} mean of
+all unlabelled faces, and the mean of a \emph{random other} founder (same operation, wrong
+identity). Only a gain over both can be credited to removing identity.
+
+\paragraph{Baselines and combined model.}
+\emph{EmoNet}~\cite{toisoul2021emonet} sees the tight face box at 256\,px; its eight classes are
+mapped to ours by a rule fixed in advance (anger, sadness, fear\,$\rightarrow$\,negative; disgust
+and contempt dropped). A \emph{calibrated} variant adds per-class biases fitted on support faces.
+The \emph{combined model} stacks~\cite{wolpert1992stacked} the $3\times4$ log-probabilities of a
+founder-normalised probe (face and wide crops, as chosen in support cross-validation; mirror-averaged), raw zero-shot ViT-B/16 and
+raw EmoNet with an L2 logistic regression and per-class biases. So that the probe never scores its own
+training faces, the stacker is trained on out-of-fold probe outputs from founder-split 5-fold
+cross-validation on the support founders, where all its settings were also chosen, before the
+validation founders were used.
+
+\paragraph{Evaluation protocol.}
+\label{sec:eval}
+The primary metric is macro-F1, the mean of per-class $2\text{TP}_c/(2\text{TP}_c+\text{FP}_c+\text{FN}_c)$,
+which weights each rare class as much as neutral (always answering ``neutral'' scores 0.16 on the random test
+set). Faces of one founder are not independent, so 95\% confidence intervals come from a bootstrap
+over founders~\cite{efron1993bootstrap}: evaluation founders are resampled 2,000 times with all
+their faces; differences use the same resamples (paired) and are given in F1 points. Every setting
+was chosen on support or validation founders and frozen before the test set was scored, which
+happened once. Later extensions (\cref{sec:phase4}) were pre-registered with controls and success
+rules, then scored on test a second and final time.
+
+%%%%%%%%% 4. DATASETS
+\section{Datasets}
+\label{sec:data}
+
+\paragraph{Footage and faces.}
+We use 14 episodes of \emph{Shark Tank US} (seasons 4--9, 720p) and mark in each of 56 pitches (29
+deals, 5 declined offers, 22 without offer) the time the founder enters, is first addressed,
+receives the first decision and leaves. The outcomes and business data come from a community
+dataset~\cite{sharktankdata}. We keep one frame per second (29,914 frames) and detect cuts with
+PySceneDetect~\cite{pyscenedetect} (13,935 shots; \cref{fig:pipeline}). InsightFace
+(SCRFD~\cite{guo2022scrfd}, ArcFace~\cite{deng2019arcface}) finds 46,051 faces, 79\% of good quality
+(height $\ge$\,60\,px, sharp, score $\ge$\,0.7). Sharks are removed by matching against a gallery of
+the episode's panel. Remaining faces are clustered per pitch and reviewed by hand (about 20\,s
+per pitch), giving 16,792 faces of 90 founders. Only 6 of 128 clusters needed correction, and no
+Shark was assigned to a founder. Each face is saved as a \emph{face} crop (1.5$\times$ the detector
+box, 320\,px), used throughout, and a \emph{wide} head-and-shoulders crop (3$\times$) for an
+ablation.
+
+\paragraph{Labels.}
+Annotators assign one of six displayed expressions (neutral, happy, surprised, angry, sad, fear)
+or \emph{uncertain}, and tag faces as talking, turned or occluded. Round~1 is a random sample of 7
+faces per founder from distinct shots (630 faces), labelled independently by two authors and
+adjudicated; agreement rose from 38\% (Cohen's $\kappa=0.25$~\cite{cohen1960kappa}) in calibration
+to 65\% ($\kappa=0.45$). Rounds~2--6 search for rare classes, ranking candidates with two HSEmotion
+models~\cite{savchenko2022hsemotion} (not evaluated here), by similarity to labelled rare faces,
+and partly at random. In Rounds~2--6 an unreviewed automatic pre-label and an author's label were
+adjudicated by a third author (54\% agreement, $\kappa=0.32$). Angry, sad and fear are too rare to
+model separately and are later merged into \emph{negative}; uncertain faces are dropped.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{classes}
+  \caption{\textbf{Benchmark.} Four-class label counts per set. Support, validation and test
+    founders are disjoint; the two test sets share the same 27 founders.}
+  \label{fig:classes}
+\end{figure}
+
+\begin{table*}[t]
+  \centering
+  \caption{\textbf{Main comparison on the 27 unseen test founders.} Macro-F1 [95\% founder-bootstrap
+    CI]; $\Delta$: paired difference to zero-shot CLIP ViT-B/16 in F1 points (bold: CI excludes 0).
+    $K=16$: mean over 10 support draws. ViT-B/16 face features unless stated. \ours (ours) is applied
+    only to the linear probe, also inside the last two models; all other rows and components use raw
+    features.}
+  \label{tab:main}
+  \footnotesize
+  \setlength{\tabcolsep}{4.2pt}
+  \begin{tabular}{@{}llcccc@{}}
+    \toprule
+    & & \multicolumn{2}{c}{Random test (186 faces)} & \multicolumn{2}{c}{Targeted test (620 faces)} \\
+    \cmidrule(lr){3-4}\cmidrule(l){5-6}
+    Labels used & Method & Macro-F1 & $\Delta$ vs.\ zero-shot & Macro-F1 & $\Delta$ vs.\ zero-shot \\
+    \midrule
+    \multirow{3}{*}{none}
+      & Zero-shot CLIP RN50 & 0.501 \ci{0.421}{0.571} & $-6.2$ \ci{$-14.9$}{$+4.4$} & 0.541 \ci{0.471}{0.585} & $-4.7$ \ci{$-9.8$}{$+1.6$} \\
+      & Zero-shot CLIP ViT-B/16 (reference) & 0.562 \ci{0.450}{0.642} & -- & 0.589 \ci{0.479}{0.641} & -- \\
+      & EmoNet (expression specialist) & 0.509 \ci{0.426}{0.568} & $-5.4$ \ci{$-16.4$}{$+6.1$} & 0.453 \ci{0.379}{0.507} & $\mathbf{-13.6}$ \ci{$-18.4$}{$-7.4$} \\
+    \midrule
+    \multirow{2}{*}{\shortstack[l]{support,\\calibration}}
+      & EmoNet, calibrated & 0.558 \ci{0.477}{0.613} & $-0.4$ \ci{$-9.8$}{$+9.6$} & 0.529 \ci{0.425}{0.605} & $-5.9$ \ci{$-14.3$}{$+2.4$} \\
+      & Zero-shot + EmoNet, calibrated & 0.586 \ci{0.473}{0.662} & $+2.3$ \ci{$-7.5$}{$+12.2$} & 0.604 \ci{0.498}{0.679} & $+1.5$ \ci{$-7.5$}{$+9.8$} \\
+    \midrule
+    \multirow{3}{*}{$K=16$}
+      & Tip-Adapter & 0.562 \ci{0.450}{0.642} & $\phantom{+}0.0$ & 0.588 \ci{0.479}{0.641} & $\phantom{+}0.0$ \\
+      & Linear probe & 0.397 \ci{0.360}{0.424} & $\mathbf{-16.5}$ \ci{$-25.0$}{$-6.4$} & 0.377 \ci{0.328}{0.413} & $\mathbf{-21.1}$ \ci{$-25.5$}{$-13.4$} \\
+      & \oc Linear probe + \ours (ours) & \oc 0.436 \ci{0.388}{0.474} & \oc $\mathbf{-12.6}$ \ci{$-20.4$}{$-3.0$} & \oc 0.442 \ci{0.374}{0.488} & \oc $\mathbf{-14.6}$ \ci{$-18.5$}{$-8.9$} \\
+    \midrule
+    \multirow{5}{*}{\shortstack[l]{all 748\\support\\faces}}
+      & Tip-Adapter & 0.562 \ci{0.450}{0.642} & $\phantom{+}0.0$ & 0.587 \ci{0.479}{0.641} & $-0.1$ \ci{$-0.4$}{$+0.0$} \\
+      & Linear probe & 0.580 \ci{0.506}{0.645} & $+1.7$ \ci{$-6.9$}{$+11.8$} & 0.531 \ci{0.442}{0.601} & $-5.8$ \ci{$-10.4$}{$+1.3$} \\
+      & Probe + zero-shot & 0.605 \ci{0.504}{0.672} & $+4.3$ \ci{$-0.9$}{$+9.9$} & 0.605 \ci{0.506}{0.664} & $+1.6$ \ci{$-2.7$}{$+6.4$} \\
+      & \oc Probe + zero-shot + \ours (ours) & \oc \best{0.615} \ci{0.493}{0.704} & \oc $+5.3$ \ci{$-0.8$}{$+11.3$} & \oc 0.630 \ci{0.522}{0.682} & \oc $\mathbf{+4.1}$ \ci{$+1.4$}{$+6.5$} \\
+      & \oc Combined model (stacked, \ours probe) & \oc 0.597 \ci{0.494}{0.672} & \oc $+3.5$ \ci{$-5.6$}{$+13.2$} & \oc \best{0.651} \ci{0.551}{0.710} & \oc $\mathbf{+6.2}$ \ci{$+1.4$}{$+11.9$} \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\paragraph{Splits.}
+Splits are made by whole pitch, balanced on outcome, gender and season (\cref{fig:classes}): 45
+support founders (748 faces) are the only source of labels, 18 validation founders (500 faces) guide
+every choice, and 27 test founders are used once. Test faces form two sets, reported
+separately: the \emph{random} set (186 faces, Round~1) keeps the natural class mix, and
+the \emph{targeted} set (620 faces, Rounds~2--6) adds rare-class faces of the same founders, so the
+two are not independent and the targeted mix does not estimate prevalence.
+
+\paragraph{Ethics.}
+The footage is copyrighted: the repository holds code and label manifests but no frames, and the
+few frames shown here are academic illustration. Labels describe
+visible expressions, not feelings or character; InsightFace and EmoNet are licensed for
+non-commercial research only.
+
+%%%%%%%%% 5. EXPERIMENTS AND RESULTS
+\section{Experiments and Results}
+\label{sec:experiments}
+
+\paragraph{Setup.}
+We use OpenAI's CLIP ViT-B/16 (main) and RN50 on the face crop. Few-shot methods use
+$K\in\{1,4,8,16,32\}$ faces per class, at most two per founder and class, over 10 support draws
+(mean\,$\pm$\,SD), plus \Kall (748 faces). $\alpha$, $\beta$, $\lambda$ and $w$ come from
+validation grids (\cref{tab:impl}).
+
+\subsection{Main comparison}
+\label{sec:main}
+
+\emph{Zero-shot CLIP beats the specialist} (\cref{tab:main}): with no labels, ViT-B/16 outperforms
+EmoNet on both test sets, significantly on the targeted one ($+13.6$ $[+7.4,+18.4]$). EmoNet,
+trained on curated photographs, confuses talking with surprise: it calls 51\% of talking neutral
+faces in the random set surprised, against 12\% for CLIP (6\% vs.\ 0\% when silent;
+\cref{fig:errors}). \emph{Tip-Adapter equals zero-shot CLIP at every $K$}: on validation the best
+cache weight was the smallest in the grid ($\alpha=0.01$), which effectively turns the cache off;
+\cref{sec:diagnosis} explains why. The \emph{linear probe} needs all 748 support faces to approach
+zero-shot level, but with \ours applied to it and pooled with zero-shot CLIP it reaches 0.615 and
+0.630, significantly above zero-shot on the targeted set. The \emph{combined model}, whose probe
+uses \ours, is best on the targeted set (0.651, $+6.2$ $[+1.4,+11.9]$); on the random set its gain
+is not significant, as it holds only 14 surprised and 12 negative faces.
+It mainly recovers smiles: happy recall rises from 0.55 to 0.82 on the random set
+(\cref{fig:confusion}). The face crop beats the wide crop in 142 and 143 of 146 method, backbone, normalisation and $K$ combinations
+on the two test sets (\cref{tab:crop}); ViT-B/16 beat RN50 for every method on validation.
+
+\subsection{Diagnosis: identity dominates CLIP features}
+\label{sec:diagnosis}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{feature_map}
+  \caption{\textbf{Who vs.\ what in feature space.} 2D PCA of the 748 support faces' CLIP features;
+    colour marks the six founders with most faces. Raw features cluster by person, after \ours they
+    mix. Percentages are computed in the full 512-D space on these support faces (\cref{tab:mechanism}
+    adds the validation faces).}
+  \label{fig:featuremap}
+\end{figure}
+
+\begin{table}[t]
+  \centering
+  \caption{\textbf{Mechanism and outcome per feature version.} Left (support + validation): feature
+    variance explained by founder ($\eta^2$, chance 5.0\%), support faces whose nearest support face
+    is the same person, and accuracy of the cache's 1-NN vote on validation (always ``neutral'':
+    62.0\%), all in \%. Right: linear probe on the targeted test set, and random-split inflation at
+    \Kall in F1 points.}
+  \label{tab:mechanism}
+  \footnotesize
+  \setlength{\tabcolsep}{2.4pt}
+  \begin{tabular}{@{}lccc|ccc@{}}
+    \toprule
+    Features & $\eta^2_{\text{founder}}$ & NN same & Vote & Probe & Probe & Leak \\
+             &                            & person  & acc. & $K\!=\!16$ & \Kall & \Kall \\
+    \midrule
+    Raw                  & 64.9 & 99.2  & 44.2 & 0.377 & 0.531 & $+8.9$ \\
+    \oursrow \ours (ours) & \best{6.8} & \best{51.2} & \best{57.0} & \best{0.442} & \best{0.561} & $\mathbf{+2.7}$ \\
+    Global mean          & 65.5 & 99.3  & 49.4 & 0.373 & 0.486 & $+9.1$ \\
+    Random founder       & 78.4 & 100.0 & 46.5 & 0.317 & 0.339 & $+8.0$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+On the support and validation faces, founder identity explains 64.9\% of the variance of CLIP
+features, while expression explains 2.0\% (chance 5.0\% and 0.2\%; \cref{tab:mechanism}). Same-founder
+face pairs have mean cosine 0.88 whatever the expressions, different-founder pairs 0.68 even with
+matched expressions. For 99.2\% of support faces, the most similar other
+support face is the same person, seen in a different shot rather than a near-duplicate frame
+(\cref{fig:featuremap}). Tip-Adapter's vote, the
+nearest support face of each validation face, carries the right expression only 44.2\% of the
+time, less than always answering ``neutral'' (62.0\%): the cache adds noise, so validation turns it
+off. \ours reduces the variance explained by founder from 64.9\% to 6.8\%, near the 5.0\%
+chance level, halves same-person neighbours to 51.2\% and
+raises vote accuracy to 57.0\%, while both controls leave identity intact. With \ours, validation
+picks a larger $\alpha$ (3 at \Kall), yet the cache changes under 1\% of test predictions:
+normalised features are nearly orthogonal (mean cosine $<0.06$), so each vote
+$\exp(-\beta(1-\cos))\approx e^{-\beta}$ is negligible. The probe avoids this as it learns a
+weight per feature direction and can down-weight identity; the cache uses raw similarity.
+
+\subsection{\ours helps when labels are scarce}
+\label{sec:fewshot}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{k_curve}
+  \caption{\textbf{Few-shot learning curve} (targeted test, mean $\pm$ SD over 10 draws). \ours lifts
+    the probe at every $K$ ($K=16$: $+6.5$ $[+2.8,+9.5]$, paired); the global-mean control tracks the
+    raw probe and the random-founder control hurts. Tip-Adapter stays at zero-shot level.}
+  \label{fig:kcurve}
+\end{figure}
+
+On the targeted set \ours improves the probe at every $K$, by $+2.6$ to $+6.5$ points, most at
+$K=16$ ($0.377\rightarrow0.442$, paired $+6.5$ $[+2.8,+9.5]$; \cref{fig:kcurve}). Subtracting the
+global mean tracks the raw curve and subtracting a wrong founder's mean hurts ($0.317$ at $K=16$),
+as expected if the gain comes from removing the person, not from re-centring. The random
+test set shows the same gain for $K$ up to 32 ($K=16$: $+3.9$ $[-0.2,+8.5]$). With all 748 labels,
+\ours lowers the probe alone here ($0.580\rightarrow0.496$; $-8.4$ $[-19.5,+0.7]$),
+but is neutral to positive once the probe is pooled with zero-shot CLIP ($+1.0$ random,
+$+2.5$ targeted; \cref{tab:kcurve}). The gain from \ours is thus largest in the low-label regime,
+the setting that few-shot adaptation is intended to address.
+
+\subsection{Identity leakage}
+\label{sec:leakage}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{leakage}
+  \caption{\textbf{Free points from a random split.} Probe macro-F1 under a random face split minus
+    under the person-disjoint split (1,248 support + validation faces, 10 seeds, 95\%
+    $t$-intervals; test unused). Only the founder's own mean removes most of the inflation.}
+  \label{fig:leakage}
+\end{figure}
+
+We re-split the 1,248 support and validation faces at random, so founders appear on both sides, and
+compare with the person-disjoint split over 10 seeds. With all support faces the random split
+inflates the probe by $+8.9$ $[+7.8,+10.0]$ points ($0.506\rightarrow0.595$): it scores by
+recognising people (\cref{fig:leakage}). At $K=16$ the inflation is $+4.1$ $[+0.8,+7.4]$. As
+predicted before running, \ours reduces it to $-1.8$ and $+2.7$ (paired $-5.9$ $[-9.5,-2.4]$ and
+$-6.3$ $[-8.5,-4.0]$), while the global-mean and random-founder controls change it by less than a
+point. Tip-Adapter at its validated $\alpha$ shows no inflation ($-1.5$ points), as expected: with
+the cache off it uses no labelled faces. With a forced $\alpha=1$ its \Kall
+inflation of $+6.5$ is reduced by \ours and by the global mean alike, so it is not
+identity-specific (\cref{tab:leak}).
+
+\subsection{Agreement with humans and failure modes}
+\label{sec:human}
+
+Accuracy against an adjudicated label favours the annotators who produced it, so we measure
+agreement with \emph{one} annotator on the 163 random-test faces both Round-1 annotators gave a four-class label (\cref{fig:kappa}). Human--human $\kappa$ is 0.53 $[0.44,0.62]$. Zero-shot CLIP (0.36) and EmoNet
+(0.39) agree significantly less with an annotator ($\Delta\kappa=-0.17$ $[-0.29,-0.06]$ and $-0.14$
+$[-0.26,-0.02]$); the combined model reaches 0.58 $[0.49,0.66]$, on par with a second human
+($+0.05$ $[-0.05,+0.15]$). Its errors concentrate where humans disagree: it is right on 85\% of the
+faces the annotators agreed on and 52\% of the others, siding with one annotator in 93\% of those.
+Talking and head turns hurt EmoNet most (random-set macro-F1 $0.64\rightarrow0.32$ when talking),
+while zero-shot CLIP is unaffected (0.54 and 0.54; \cref{tab:subgroups}).
+
+\subsection{Pre-registered extensions that did not transfer}
+\label{sec:phase4}
+
+After the main test run we pre-registered three more elaborate fixes, each with matched controls
+and a success rule, selected them on validation and scored the test sets once (\cref{tab:phase4}):
+(i)~removing the top-$k$ \emph{identity directions} spanned by the 45 support-founder means from probe
+and zero-shot features, which
+unlike \ours applies to a single face of a new person (controls: $k$ PCA or random directions);
+(ii)~\emph{rescaled cache votes}, a soft-max over each query's standardised cosines, so that the
+cache can vote; and (iii)~\emph{temporal smoothing} over the same founder's faces within a shot or
+$\pm1$\,s. Each gained 1--4 points on validation; none passed its success rule. Identity directions
+hurt the probe ($-20.1$ points at \Kall on the random set), the rescaled cache changed 5\% of
+predictions without beating zero-shot CLIP or the PCA control, and smoothing moved the combined
+model by $-2.6$ and $+0.2$ points. The identity directions reduce the founder share of
+variance to 7\% for the support founders but only to 30\% once new founders
+are included: they do not transfer to new people, whereas \ours uses each person's own mean.
+Against matched controls, the validation gains turned out to be selection noise.
+
+\subsection{Exploratory application: funding outcomes}
+\label{sec:rq2}
+Following a plan registered before any funding result, the frozen combined model scored 8,568
+founder faces from the presentation and Q\&A windows; probabilities were averaged per shot,
+founder and pitch. Logistic regressions were evaluated by leave-one-season-out
+cross-validation (seasons 8 and 9 merged) on the 56 pitches. Business covariates alone give ROC-AUC
+0.48 $[0.33,0.64]$ for a deal. Adding mean P(happy) gives $\Delta$AUC $-0.01$ $[-0.05,+0.03]$, and
+adding P(surprised) and P(negative) $+0.07$ $[-0.06,+0.20]$. All intervals include chance, also for
+receiving an offer and for the presentation window alone (\cref{tab:rq2}). As business covariates
+alone are also at chance, no feature set predicts deals in 56 pitches; the largest, non-significant
+gain comes from surprise and negative expressions, not happiness. With this sample we cannot
+detect effects of the size reported on 1,091 pitches~\cite{stefanidis2025smiles}, so this null shows
+only that the validated pipeline is ready for a larger sample.
+
+%%%%%%%%% 6. CONCLUSIONS
+\section{Conclusions}
+\label{sec:conclusion}
+
+On faces, CLIP sees \emph{who} before \emph{what}: founder identity explains about 30 times more
+feature variance than expression, so similarity-based few-shot adaptation retrieves people and
+random splits reward recognising them, by up to 9 points for a linear probe. Person-disjoint
+evaluation, standard in expression recognition, is therefore just as necessary for few-shot
+adaptation of vision--language models. Subtracting each person's mean feature, a single label-free
+step, removes most of the identity signal and of the leakage, and improves few-shot probes. Matched controls show that removing identity, not re-centring, is what matters. On
+unseen TV founders general-purpose zero-shot CLIP beats a specialist expression model (significantly on the targeted set), and a stacked
+model agrees with an annotator as well as a second human does.
+
+\paragraph{Limitations and future work.}
+With only 27 test founders, the confidence intervals are
+wide; the random test set has few rare-class faces, and the targeted set was assembled with
+model scores, which may bias it. Human agreement is moderate ($\kappa=0.45$ on all
+Round-1 labels, 0.53 on the four test classes), the negative class merges anger, sadness and fear, and all labels describe displayed
+rather than felt expressions on edited television. \ours has two limitations of its own: it
+needs several frames of each person and to know who is who, which video provides but single
+photographs do not, and with all labels it lowered the stand-alone probe on the random set.
+Next steps are applying temporal models over whole shots, creating finer negative classes with
+more data, exploring identity-invariant directions learned from many more people, and
+introducing a larger pitch sample for the funding question.
+
+{
+    \small
+    \bibliographystyle{ieeenat_fullname}
+    \bibliography{main}
+}
+
+%%%%%%%%% APPENDIX: figures and tables only (course rules)
+\clearpage
+\appendix
+\setcounter{figure}{0}\setcounter{table}{0}
+\renewcommand{\thefigure}{A\arabic{figure}}
+\renewcommand{\thetable}{A\arabic{table}}
+\section*{Appendix: supporting figures and tables}
+
+\begin{table}[h]
+  \centering
+  \caption{\textbf{Implementation details.} Every choice was made on support or validation founders
+    and frozen before the single test run.}
+  \label{tab:impl}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.69\linewidth}@{}}
+    \toprule
+    Backbones & CLIP ViT-B/16 (main), RN50; OpenAI weights, frozen \\
+    Crops & face: 1.5$\times$ detector box, 320\,px; wide: 3$\times$, head and shoulders \\
+    Prompts & templates $\times$ class words, averaged; ViT-B/16: TV-pitch context, synonyms,
+              ``talking'' as neutral (val.\ 0.499\,$\rightarrow$\,0.554) \\
+    Shots $K$ & 1, 4, 8, 16, 32 per class (10 draws, $\le$\,2 per founder and class); all 748 \\
+    Tip-Adapter & $\alpha\in\{0.01,\dots,10\}$, $\beta\in\{1,\dots,50\}$; raw ViT-B/16: $\alpha=0.01$ at
+                  every $K$; with \ours at \Kall: $\alpha=3$, $\beta=12$ \\
+    Linear probe & L-BFGS, $\lambda\in\{10^{-4},\dots,1\}$; class weights at \Kall; zero-shot weight $w$ on validation \\
+    \ours & mean over the founder's unlabelled faces (14,704 in all; 163 per founder on average, min.\ 51); applied to probe inputs and Tip-Adapter keys/query only, zero-shot CLIP and EmoNet stay raw; controls: global mean, random other founder \\
+    EmoNet & 8-class model, tight box at 256\,px; 8\,$\rightarrow$\,4 mapping fixed in advance \\
+    Combined model & stack of probe (\ours, face + wide, mirror-averaged features, $\lambda=1$), raw zero-shot, raw EmoNet;
+                     $\lambda=0.01$ + per-class bias; founder-grouped 5-fold CV on support (0.615),
+                     validation 0.623 \\
+    Rejected & ViT-L/14 after the freeze: support CV 0.618 $<$ 0.625 required (rule fixed in advance) \\
+    Bootstrap & 2,000 founder resamples; paired for differences \\
+    Splits & 45 / 18 / 27 founders; 748 / 500 / 186 + 620 faces \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[h]
+  \centering
+  \caption{\textbf{Changes from the project proposal.}}
+  \label{tab:changes}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.40\linewidth}>{\raggedright\arraybackslash}p{0.56\linewidth}@{}}
+    \toprule
+    Change & Reason \\
+    \midrule
+    40\,$\rightarrow$\,56 pitches & all pitches of 14 full episodes, for power in both RQs \\
+    Negative = angry + sad + fear & each too rare in Round~1 for separate scoring \\
+    $K$ extended to 32 and all & test whether labels help beyond the few-shot regime \\
+    Class-balanced cache at \Kall & otherwise Tip-Adapter predicts only neutral \\
+    Wider $\alpha$/$\beta$ grids & faces are all similar to CLIP \\
+    Added \ours + two controls & CLIP features cluster by person (\cref{sec:diagnosis}) \\
+    Added probe, calibration, stack & trained counterparts to the training-free cache \\
+    Added wide crop & test whether context helps (it does not, \cref{tab:crop}) \\
+    RQ2 window: presentation + Q\&A & presentation alone left 11 of 90 founders with $<$\,10 shots \\
+    RQ2 on 56 pitches only & manual pitch boundaries; RQ2 kept exploratory \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table*}[t]
+  \centering
+  \caption{\textbf{Learning curves} (\cref{fig:kcurve}), macro-F1, mean $\pm$ SD over 10 support
+    draws ($K\le32$). Probe + ZS: linear probe pooled with zero-shot CLIP. Tip-Adapter rows are raw
+    features; with \ours they differ by at most 0.007.}
+  \label{tab:kcurve}
+  \footnotesize
+  \setlength{\tabcolsep}{3.6pt}
+  \begin{tabular}{@{}llcccccc@{}}
+    \toprule
+    Set & Method & $K=1$ & $K=4$ & $K=8$ & $K=16$ & $K=32$ & all \\
+    \midrule
+    \multirow{6}{*}{Random}
+      & Linear probe, raw & .204\,$\pm$\,.062 & .297\,$\pm$\,.086 & .334\,$\pm$\,.064 & .397\,$\pm$\,.040 & .424\,$\pm$\,.038 & .580 \\
+      & \oc Linear probe, \ours & \oc .256\,$\pm$\,.073 & \oc .322\,$\pm$\,.071 & \oc .366\,$\pm$\,.044 & \oc .436\,$\pm$\,.047 & \oc .475\,$\pm$\,.027 & \oc .496 \\
+      & Linear probe, global mean & .238\,$\pm$\,.052 & .293\,$\pm$\,.082 & .334\,$\pm$\,.064 & .399\,$\pm$\,.046 & .445\,$\pm$\,.046 & .516 \\
+      & Linear probe, random founder & .226\,$\pm$\,.040 & .271\,$\pm$\,.039 & .302\,$\pm$\,.060 & .333\,$\pm$\,.026 & .358\,$\pm$\,.030 & .413 \\
+      & Probe + ZS, raw / \ours & .568 / .570 & .566 / .571 & .571 / .570 & .572 / .575 & .574 / .575 & .605 / .615 \\
+      & Tip-Adapter & .562 & .562 & .562 & .562 & .562 & .562 \\
+    \midrule
+    \multirow{6}{*}{Targeted}
+      & Linear probe, raw & .225\,$\pm$\,.050 & .301\,$\pm$\,.058 & .343\,$\pm$\,.052 & .377\,$\pm$\,.031 & .435\,$\pm$\,.019 & .531 \\
+      & \oc Linear probe, \ours & \oc .251\,$\pm$\,.043 & \oc .351\,$\pm$\,.052 & \oc .392\,$\pm$\,.043 & \oc .442\,$\pm$\,.038 & \oc .492\,$\pm$\,.019 & \oc .561 \\
+      & Linear probe, global mean & .241\,$\pm$\,.047 & .299\,$\pm$\,.057 & .342\,$\pm$\,.052 & .373\,$\pm$\,.030 & .442\,$\pm$\,.027 & .486 \\
+      & Linear probe, random founder & .216\,$\pm$\,.029 & .256\,$\pm$\,.046 & .284\,$\pm$\,.069 & .317\,$\pm$\,.031 & .340\,$\pm$\,.042 & .339 \\
+      & Probe + ZS, raw / \ours & .582 / .587 & .582 / .587 & .587 / .590 & .588 / .588 & .586 / .587 & .605 / .630 \\
+      & Tip-Adapter & .589 & .588 & .589 & .588 & .588 & .587 \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+
+\begin{table*}[t]
+  \centering
+  \caption{\textbf{Leakage}, full results (\cref{fig:leakage}): inflation = random-split minus
+    person-disjoint macro-F1 in F1 points, 10 seeds, 95\% $t$-interval; $\Delta$: paired
+    difference to no normalisation. Validation-sized data; test unused.}
+  \label{tab:leak}
+  \footnotesize
+  \setlength{\tabcolsep}{6pt}
+  \begin{tabular}{@{}llccc@{}}
+    \toprule
+    Model & Norm. & Disjoint\,$\rightarrow$\,random & Inflation & $\Delta$ vs.\ none \\
+    \midrule
+    \multirow{4}{*}{Probe, $K\!=\!16$}
+      & none    & .375\,$\rightarrow$\,.416 & $+4.1$ \ci{$+0.8$}{$+7.4$} & -- \\
+      & \ours   & .411\,$\rightarrow$\,.392 & $-1.8$ \ci{$-6.3$}{$+2.6$} & $-5.9$ \ci{$-9.5$}{$-2.4$} \\
+      & global  & .370\,$\rightarrow$\,.419 & $+4.9$ \ci{$+1.7$}{$+8.1$} & $+0.8$ \ci{$-0.0$}{$+1.6$} \\
+      & random  & .342\,$\rightarrow$\,.388 & $+4.6$ \ci{$+0.7$}{$+8.6$} & $+0.5$ \ci{$-2.7$}{$+3.7$} \\
+    \midrule
+    \multirow{4}{*}{Probe, \Kall}
+      & none    & .506\,$\rightarrow$\,.595 & $+8.9$ \ci{$+7.8$}{$+10.0$} & -- \\
+      & \ours   & .512\,$\rightarrow$\,.538 & $+2.7$ \ci{$+1.2$}{$+4.1$} & $-6.3$ \ci{$-8.5$}{$-4.0$} \\
+      & global  & .504\,$\rightarrow$\,.596 & $+9.1$ \ci{$+7.9$}{$+10.4$} & $+0.2$ \ci{$-0.1$}{$+0.6$} \\
+      & random  & .489\,$\rightarrow$\,.569 & $+8.0$ \ci{$+7.0$}{$+9.0$} & $-0.9$ \ci{$-1.6$}{$-0.3$} \\
+    \midrule
+    \multirow{4}{*}{\shortstack[l]{Tip-Adapter, \Kall\\$\alpha\!=\!1$, $\beta\!=\!5.5$}}
+      & none    & .337\,$\rightarrow$\,.402 & $+6.5$ \ci{$+4.6$}{$+8.4$} & -- \\
+      & \ours   & .530\,$\rightarrow$\,.549 & $+1.9$ \ci{$+0.8$}{$+3.1$} & $-4.6$ \ci{$-7.0$}{$-2.1$} \\
+      & global  & .538\,$\rightarrow$\,.563 & $+2.5$ \ci{$+1.4$}{$+3.6$} & $-4.0$ \ci{$-5.9$}{$-2.1$} \\
+      & random  & .564\,$\rightarrow$\,.516 & $-4.8$ \ci{$-6.4$}{$-3.1$} & $-11.3$ \ci{$-12.7$}{$-9.8$} \\
+    \midrule
+    \multirow{2}{*}{\shortstack[l]{Tip-Adapter, \Kall\\validated $\alpha$, $\beta$}}
+      & none    & .554\,$\rightarrow$\,.539 & $-1.5$ \ci{$-2.6$}{$-0.4$} & -- \\
+      & \ours   & .559\,$\rightarrow$\,.547 & $-1.2$ \ci{$-2.3$}{$-0.2$} & $+0.3$ \ci{$-0.2$}{$+0.8$} \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{results_chart}
+  \caption{\textbf{Main results at a glance} (\cref{tab:main}), with 95\% founder-bootstrap CIs; the
+    dashed line marks $1/C=0.25$. \ours enters only through the probe of the last two models.}
+  \label{fig:resultschart}
+\end{figure}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{errors}
+  \caption{\textbf{Talking looks like surprise to EmoNet.} Left: two talking, neutral test faces.
+    Right: share of neutral test faces predicted surprised, by test set and talking tag
+    (random: 51 talking, 36 silent; targeted: 223 and 175).}
+  \label{fig:errors}
+\end{figure}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics{confusion}
+  \caption{\textbf{Row-normalised confusion matrices} (counts in brackets) on both test sets.
+    The combined model mainly recovers happy faces that zero-shot CLIP calls neutral; EmoNet
+    over-predicts surprised.}
+  \label{fig:confusion}
+\end{figure*}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{kappa}
+  \caption{\textbf{As good as a second human?} Cohen's $\kappa$ with one annotator (mean over the
+    two) and 95\% founder-bootstrap CI; the band is the human--human CI.}
+  \label{fig:kappa}
+\end{figure}
+
+\begin{table}[h]
+  \centering
+  \caption{\textbf{Macro-F1 by subgroup} (tags from the labelling guide; blurry/sharp and small/large
+    are the bottom and top tertiles, middle third omitted). ZS: zero-shot CLIP
+    ViT-B/16; Comb.: combined model.}
+  \label{tab:subgroups}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lcccc|cccc@{}}
+    \toprule
+    & \multicolumn{4}{c|}{Random test} & \multicolumn{4}{c}{Targeted test} \\
+    Subgroup & $n$ & ZS & EmoNet & Comb. & $n$ & ZS & EmoNet & Comb. \\
+    \midrule
+    All          & 186 & .56 & .51 & .60 & 620 & .59 & .45 & .65 \\
+    Not talking  & 102 & .54 & .64 & .62 & 268 & .60 & .52 & .64 \\
+    Talking      &  84 & .54 & .32 & .50 & 352 & .55 & .34 & .62 \\
+    Facing camera& 148 & .56 & .54 & .61 & 481 & .59 & .48 & .66 \\
+    Turned       &  38 & .59 & .39 & .50 & 139 & .52 & .34 & .59 \\
+    Blurry       &  66 & .54 & .54 & .56 & 184 & .58 & .38 & .70 \\
+    Sharp        &  63 & .65 & .53 & .75 & 220 & .50 & .48 & .61 \\
+    Small face   &  56 & .57 & .48 & .48 & 174 & .50 & .35 & .64 \\
+    Large face   &  63 & .54 & .48 & .61 & 235 & .56 & .52 & .65 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[h]
+  \centering
+  \caption{\textbf{Face vs.\ wide crop} on test (ViT-B/16). Over all 146 method, backbone, normalisation and $K$ combinations, the
+    face crop wins 142 (random, mean $-7.4$ points for wide) and 143 (targeted, $-5.6$).}
+  \label{tab:crop}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lcc|cc@{}}
+    \toprule
+    & \multicolumn{2}{c|}{Random test} & \multicolumn{2}{c}{Targeted test} \\
+    Method & Face & Wide & Face & Wide \\
+    \midrule
+    Zero-shot CLIP              & .562 & .436 & .589 & .555 \\
+    Linear probe, \Kall         & .580 & .446 & .531 & .401 \\
+    Probe + ZS + \ours, \Kall   & .615 & .522 & .630 & .555 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[h]
+  \centering
+  \caption{\textbf{Extensions after the main test run, pre-registered and scored once.} Paired $\Delta$ vs.\ the
+    raw version at its selected setting (F1 points, 95\% CI). All passed validation selection; none
+    met the pre-registered success rule (gain on both sets and over matched PCA/random-direction
+    controls). Id.\ dir.: top-$k$ between-founder directions removed ($k=44$ and 8); zero-shot
+    projected: image and text with $k=4$; rescaled votes on features with $k=8$ identity directions removed.}
+  \label{tab:phase4}
+  \footnotesize
+  \setlength{\tabcolsep}{2.2pt}
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Extension, \Kall & Val. $\Delta$ & Random test & Targeted test \\
+    \midrule
+    Probe, id.\ dir. & $+1.0$ & $-20.1$ \ci{$-29.9$}{$-9.8$} & $-12.1$ \ci{$-17.8$}{$-6.3$} \\
+    Probe+ZS, id.\ dir. & $+1.3$ & $-2.0$ \ci{$-7.3$}{$+2.6$} & $-1.9$ \ci{$-6.1$}{$+2.1$} \\
+    Tip, rescaled votes & $+1.9$ & $+2.3$ \ci{$-2.4$}{$+7.1$} & $-0.1$ \ci{$-3.1$}{$+2.4$} \\
+    Zero-shot, proj. & $+4.2$ & $+2.0$ \ci{$-2.5$}{$+7.4$} & $+0.5$ \ci{$-3.9$}{$+4.5$} \\
+    Smooth., zero-shot & $+2.3$ & $+1.2$ \ci{$-1.9$}{$+4.0$} & $+0.3$ \ci{$-3.0$}{$+2.9$} \\
+    Smooth., combined & $+3.5$ & $-2.6$ \ci{$-8.8$}{$+1.6$} & $+0.2$ \ci{$-1.5$}{$+1.5$} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[h]
+  \centering
+  \caption{\textbf{Funding outcomes} (exploratory, $n=56$ pitches). ROC-AUC with 95\% CI from 2,000
+    pitch-bootstrap samples of pooled leave-one-season-out predictions (seasons 8 and 9 merged). M0: log ask, equity, team
+    size, any female founder; M1: + mean P(happy); M2: + P(surprised), P(negative).}
+  \label{tab:rq2}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}llcc@{}}
+    \toprule
+    Window & Model & Deal (prev.\ 0.52) & $\ge$\,1 offer (0.61) \\
+    \midrule
+    \multirow{3}{*}{\shortstack[l]{Presentation\\+ Q\&A}}
+      & M0 & 0.48 \ci{0.33}{0.64} & 0.51 \ci{0.35}{0.67} \\
+      & M1 & 0.48 \ci{0.32}{0.64} & 0.48 \ci{0.32}{0.65} \\
+      & M2 & 0.55 \ci{0.39}{0.70} & 0.57 \ci{0.40}{0.73} \\
+    \midrule
+    \multirow{3}{*}{\shortstack[l]{Presentation\\only ($n\!=\!53$)}}
+      & M0 & 0.54 \ci{0.38}{0.71} & 0.52 \ci{0.35}{0.67} \\
+      & M1 & 0.52 \ci{0.36}{0.68} & 0.52 \ci{0.36}{0.68} \\
+      & M2 & 0.54 \ci{0.39}{0.70} & 0.53 \ci{0.37}{0.69} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\end{document}

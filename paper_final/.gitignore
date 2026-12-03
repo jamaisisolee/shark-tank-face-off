@@ -1,0 +1,8 @@
+# Local only, like paper/: the report embeds crops of copyrighted footage.
+# Exceptions: the text sources (no frames).
+*
+!.gitignore
+!main.tex
+!main.bib
+!preamble.tex
+!README.md

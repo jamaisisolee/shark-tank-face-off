@@ -63,13 +63,13 @@ expressions. On a new person-disjoint benchmark of 2,054 founder faces from 56 \
 pitches with four expression labels, founder identity explains 65\% of the variance of
 CLIP ViT-B/16 face features and expression only 2\%, so a face's most similar labelled face is the
 same person 99\% of the time. Tip-Adapter, which predicts from the labels of similar faces,
-therefore copies labels from look-alike people, is less accurate than always answering
-``neutral'', and is switched off by validation. A label-free fix, subtracting each
+therefore copies labels from look-alike people: its nearest-face vote is less accurate than always
+answering ``neutral'', and validation switches the cache off. A label-free fix, subtracting each
 founder's mean feature over unlabelled frames, improves a 16-shot linear probe by $+6.5$ macro-F1
 points on the targeted test set (95\% CI $[+2.8,+9.5]$) and cuts the inflation of an identity-leaking random split from
 $+8.9$ to $+2.7$ points, while two matched controls neither improve the probe nor cut the
 inflation by more than a point. With every setting frozen before a single test run, zero-shot
-CLIP beats the specialist EmoNet on unseen founders (0.589 vs.\ 0.453), and a stacked
+CLIP beats the specialist EmoNet on unseen founders (0.589 vs.\ 0.453 macro-F1 on the targeted test set), and a stacked
 model reaches 0.651 and agrees with an annotator as well as a second human does.\newline
 Code: \href{https://github.com/jamaisisolee/shark-tank-face-off}{github.com/jamaisisolee/shark-tank-face-off}.
 \end{abstract}
@@ -111,7 +111,7 @@ their scores when a person appears on both sides of the split}. An exploratory q
         a targeted test set, all settings frozen before one test run, and founder-level bootstrap
         intervals (\cref{sec:eval,sec:data}).
   \item \textbf{A diagnosis}: identity explains 65\% of CLIP face-feature variance and expression
-        2\%, so Tip-Adapter's cache votes worse than a constant guess (\cref{sec:diagnosis}).
+        2\%, so the nearest-face vote of Tip-Adapter's cache is less accurate than a constant guess (\cref{sec:diagnosis}).
   \item \textbf{A label-free fix with matched controls}: founder-mean normalisation (FMN) lifts
         the 16-shot probe by $+6.5$ points and removes most of the leakage inflation; subtracting a
         global or a wrong founder's mean does neither (\cref{sec:fewshot,sec:leakage}).
@@ -265,7 +265,7 @@ or \emph{uncertain}, and tag faces as talking, turned or occluded. Round~1 is a 
 faces per founder from distinct shots (630 faces), labelled independently by two authors and
 adjudicated; agreement rose from 38\% (Cohen's $\kappa=0.25$~\cite{cohen1960kappa}) in calibration
 to 65\% ($\kappa=0.45$). Rounds~2--6 search for rare classes, ranking candidates with two HSEmotion
-models~\cite{savchenko2022hsemotion} (not evaluated here), by similarity to labelled rare faces,
+models~\cite{savchenko2022hsemotion} (not evaluated here), by closeness in time to the same founder's labelled rare faces,
 and partly at random. In Rounds~2--6 an unreviewed automatic pre-label and an author's label were
 adjudicated by a third author (54\% agreement, $\kappa=0.32$). Angry, sad and fear are too rare to
 model separately and are later merged into \emph{negative}; uncertain faces are dropped.

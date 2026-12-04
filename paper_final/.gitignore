@@ -1,8 +1,13 @@
 # Local only, like paper/: the report embeds crops of copyrighted footage.
-# Exceptions: the text sources (no frames).
+# Exceptions: the text sources and the figures without frames.
 *
 !.gitignore
 !main.tex
 !main.bib
 !preamble.tex
 !README.md
+!figures/
+figures/*
+!figures/pipeline.pdf
+!figures/classes.pdf
+!figures/results_chart.pdf

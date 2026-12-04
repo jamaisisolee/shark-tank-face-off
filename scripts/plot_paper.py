@@ -149,7 +149,7 @@ def fig_pipeline() -> None:
         ("Footage", ["14 episodes", "56 pitches", "29,914 frames"], False),
         ("Faces", ["SCRFD + ArcFace", "46,051 faces", "79% good quality"], False),
         ("Founders", ["Sharks removed", "90 founders", "16,792 faces"], False),
-        ("Labels", ["2 annotators", "+ adjudication", "2,054 faces"], False),
+        ("Labels", ["human + pre-label", "Round 1: 2 humans", "2,054 adjudicated"], False),
         ("CLIP ViT-B/16", ["frozen encoder", "1.5× face crop", "feature f(x)"], False),
         ("− founder mean", ["ours, no labels:", "mean of the", "founder's faces"], True),
         ("Classifiers", ["zero-shot CLIP", "Tip-Adapter, probe", "EmoNet → stack"], False),
@@ -186,16 +186,18 @@ def fig_classes() -> None:
     fig, ax = plt.subplots(figsize=(COL, 1.12))
     y = np.arange(len(sets))[::-1]
     for yi, st in zip(y, sets):
-        left = 0
+        left, small = 0, []
         for e, col in EXPR.items():
             n = t.loc[st, e]
             ax.barh(yi, n, left=left, height=0.68, color=col, edgecolor="white", lw=0.5)
             if n >= 45:
                 ax.text(left + n / 2, yi, str(n), ha="center", va="center", fontsize=S - 0.5,
                         color="white" if col in (TEAL_DEEP, INK) else INK)
+            else:  # segment too narrow for its count: print it after the bar instead
+                small.append(f"{n} {e}")
             left += n
-        ax.text(left + 10, yi, f"{left:,} · {founders[st]} founders", va="center", fontsize=S - 0.5,
-                color=MUTED)
+        note = f"{left:,} · {founders[st]} founders" + (f" ({', '.join(small)})" if small else "")
+        ax.text(left + 10, yi, note, va="center", fontsize=S - 0.5, color=MUTED)
     ax.set_yticks(y, sets, fontsize=S)
     ax.set_xlim(0, 1010), ax.set_ylim(-0.5, len(sets) - 0.05)
     ax.set_xticks([])
@@ -378,7 +380,6 @@ def fig_results() -> None:
                 ax.plot([xx, xx], [yi - .12, yi + .12], color=INK, lw=0.7, zorder=3)
             ax.text(0.015, yi, f"{v:.3f}".lstrip("0"), va="center", ha="left", fontsize=S,
                     color="white" if col == TEAL_DEEP else INK, fontweight="semibold", zorder=4)
-        ax.axvline(0.25, color=MUTED, lw=0.6, ls=(0, (2, 2)), zorder=1)
         ax.set_xlim(0, 0.74)
         ax.set_xticks([0, .25, .5], ["0", ".25", ".50"])
         ax.set_title(title, loc="left", fontsize=M, pad=3, fontweight="semibold")

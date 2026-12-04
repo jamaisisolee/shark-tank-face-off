@@ -53,4 +53,5 @@ clones of Times/Helvetica/Courier, which have the same metrics, so the page coun
 
 The teaser and Fig. A2 contain frames of copyrighted footage (academic illustration), so the
 figures and the compiled PDF stay git-ignored, like `../paper/`. Only the text sources
-(`main.tex`, `main.bib`, `preamble.tex`, this README) are committed.
+(`main.tex`, `main.bib`, `preamble.tex`, this README) and three figures without frames
+(`pipeline.pdf`, `classes.pdf`, `results_chart.pdf`) are committed.

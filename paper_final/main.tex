@@ -32,7 +32,7 @@
 
 %%%%%%%%% AUTHORS
 \author{Cecilia Lo Cicero \qquad Alissa Sharuda \qquad Jan Szkulepa\\
-Bocconi University, Milan, Italy\\
+Universit\`a Bocconi, Milan, Italy\\
 {\small 20600 Deep Learning for Computer Vision, course project}}
 
 \begin{document}
@@ -248,7 +248,8 @@ rules, then scored on test a second and final time.
 \paragraph{Footage and faces.}
 We use 14 episodes of \emph{Shark Tank US} (seasons 4--9, 720p) and mark in each of 56 pitches (29
 deals, 5 declined offers, 22 without offer) the time the founder enters, is first addressed,
-receives the first decision and leaves. The outcomes and business data come from a community
+receives the first decision and leaves. The \emph{presentation} window runs from entry until the
+founder is first addressed, and the \emph{Q\&A} window from then until the first decision. The outcomes and business data come from a community
 dataset~\cite{sharktankdata}. We keep one frame per second (29,914 frames) and detect cuts with
 PySceneDetect~\cite{pyscenedetect} (13,935 shots; \cref{fig:pipeline}). InsightFace
 (SCRFD~\cite{guo2022scrfd}, ArcFace~\cite{deng2019arcface}) finds 46,051 faces, 79\% of good quality
@@ -557,7 +558,7 @@ introducing a larger pitch sample for the funding question.
     Tip-Adapter & $\alpha\in\{0.01,\dots,10\}$, $\beta\in\{1,\dots,50\}$; raw ViT-B/16: $\alpha=0.01$ at
                   every $K$; with \ours at \Kall: $\alpha=3$, $\beta=12$ \\
     Linear probe & L-BFGS, $\lambda\in\{10^{-4},\dots,1\}$; class weights at \Kall; zero-shot weight $w$ on validation \\
-    \ours & mean over the founder's unlabelled faces (14,704 in all; 163 per founder on average, min.\ 51); applied to probe inputs and Tip-Adapter keys/query only, zero-shot CLIP and EmoNet stay raw; controls: global mean, random other founder \\
+    \ours & mean over the founder's unlabelled faces (14,704 in all: the 16,792 founder faces minus all 2,088 that received any label, including those later dropped; 163 per founder on average, min.\ 51); applied to probe inputs and Tip-Adapter keys/query only, zero-shot CLIP and EmoNet stay raw; controls: global mean, random other founder \\
     EmoNet & 8-class model, tight box at 256\,px; 8\,$\rightarrow$\,4 mapping fixed in advance \\
     Combined model & stack of probe (\ours, face + wide, mirror-averaged features, $\lambda=1$), raw zero-shot, raw EmoNet;
                      $\lambda=0.01$ + per-class bias; founder-grouped 5-fold CV on support (0.615),
@@ -665,8 +666,8 @@ introducing a larger pitch sample for the funding question.
 \begin{figure}[h]
   \centering
   \includegraphics[width=\linewidth]{results_chart}
-  \caption{\textbf{Main results at a glance} (\cref{tab:main}), with 95\% founder-bootstrap CIs; the
-    dashed line marks $1/C=0.25$. \ours enters only through the probe of the last two models.}
+  \caption{\textbf{Main results at a glance} (\cref{tab:main}), with 95\% founder-bootstrap CIs.
+    \ours enters only through the probe of the last two models.}
   \label{fig:resultschart}
 \end{figure}
 

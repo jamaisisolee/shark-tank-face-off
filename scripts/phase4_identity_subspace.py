@@ -1,6 +1,4 @@
-"""Phase 4, step 2 (B2.14): remove identity DIRECTIONS from CLIP features. VALIDATION only.
-
-Pre-registered in EXECUTION_PLAN.md (Step 7, "Phase 4", sections 4.1 and 4.2).
+"""Remove identity DIRECTIONS from CLIP features. VALIDATION only.
 
 Feature versions (identity_norm.py): none, founder (GATE method), and, for k in {4, 8, 16, 24, 32,
 44} and re-centring off/on, subspace (ours: the between-founder directions), pca (control: top

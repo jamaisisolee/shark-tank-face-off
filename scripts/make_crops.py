@@ -1,4 +1,4 @@
-"""Step 5.1: face crops per founder face (annotators + all models), plus an optional wider view.
+"""Face crops per founder face (annotators + all models), plus an optional wider view.
 
 Views (square, saved at SIZE px, JPEG q95; parts outside the frame are padded black so the
 geometry is identical for every crop; m = longer side of the detector box):

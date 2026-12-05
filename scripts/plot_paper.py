@@ -2,11 +2,13 @@
 
     uv run python scripts/plot_poster.py   # once: writes the face crops figures/poster/img_*.jpg
     uv run python scripts/plot_paper.py    # writes paper_final/figures/*.pdf
+    uv run python scripts/plot_paper.py --public   # writes paper_final_public/figures/*.pdf
 
 Inputs: the committed result tables in results/tables, the label manifest in annotations/, and, for
 the feature map only, the CLIP features in data/ (git-ignored). Nothing is fitted or selected here.
 Face crops come from copyrighted footage, so the teaser and error figures are written only to the
-git-ignored paper_final/ folder.
+git-ignored paper_final/ folder. With --public, every face image is replaced by an empty placeholder
+of the same size, for the committed paper_final_public/ copy.
 """
 
 import json
@@ -26,7 +28,8 @@ from PIL import Image  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from predictions import ROOT  # noqa: E402
 
-OUT = ROOT / "paper_final" / "figures"
+PUBLIC = "--public" in sys.argv   # face images replaced by placeholders (copyright)
+OUT = ROOT / ("paper_final_public" if PUBLIC else "paper_final") / "figures"
 TABLES = ROOT / "results" / "tables"
 POSTER = ROOT / "figures" / "poster"
 VENDOR = ROOT / "docs" / "vendor"
@@ -75,15 +78,24 @@ def axes_in(fig, x: float, y: float, w: float, h: float):
     return fig.add_axes((x / fw, y / fh, w / fw, h / fh))
 
 
-def show(ax, img: np.ndarray, edge: str = "#CFC8BA", lw: float = 0.6) -> None:
-    ax.imshow(img, cmap="gray" if img.ndim == 2 else None, vmin=0, vmax=255)
+def show(ax, img: np.ndarray | None, edge: str = "#CFC8BA", lw: float = 0.6) -> None:
+    if img is None:  # --public: a placeholder of the same size instead of the copyrighted frame
+        ax.set_facecolor("#EFEBE4")
+        ax.text(0.5, 0.5, "image removed\n(copyright)", ha="center", va="center", fontsize=S - 1,
+                color=MUTED, linespacing=1.0, transform=ax.transAxes)
+    else:
+        ax.imshow(img, cmap="gray" if img.ndim == 2 else None, vmin=0, vmax=255)
     ax.set_xticks([]), ax.set_yticks([])
     for sp in ax.spines.values():
         sp.set_visible(True), sp.set_color(edge), sp.set_linewidth(lw)
 
 
-def load_img(path: Path) -> np.ndarray:
-    return np.asarray(Image.open(path))
+def load_img(path: Path, rgb: bool = False) -> np.ndarray | None:
+    """The image as an array (alpha dropped if rgb); None with --public, so no frame is ever drawn."""
+    if PUBLIC:
+        return None
+    img = np.asarray(Image.open(path))
+    return img[..., :3] if rgb else img
 
 
 def headline(split: str) -> pd.DataFrame:
@@ -425,7 +437,7 @@ def fig_errors() -> None:
     s, y0 = 0.86, 0.38
     for i, name in enumerate(["err_1", "err_2"]):
         x = 0.02 + i * (s + 0.08)
-        show(axes_in(fig, x, y0, s, s), load_img(POSTER / "v3" / f"{name}.png")[..., :3])
+        show(axes_in(fig, x, y0, s, s), load_img(POSTER / "v3" / f"{name}.png", rgb=True))
         fig.text((x + s / 2) / COL, (y0 - 0.04) / 1.55, "talking · neutral\nEmoNet: surprised ✗\nCLIP: neutral ✓",
                  ha="center", va="top", fontsize=S - 0.8, linespacing=1.0)
     ax = axes_in(fig, 2.17, 0.3, 1.08, 0.95)

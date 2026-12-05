@@ -1,0 +1,7 @@
+# Public copy of the final report: every face image is replaced by a placeholder
+# (scripts/plot_paper.py --public), so the whole folder is committed, PDF included.
+!*.tex
+!*.bib
+!*.pdf
+!figures/
+!figures/*.pdf

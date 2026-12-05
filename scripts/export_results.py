@@ -1,4 +1,4 @@
-"""Collect the key result tables and figures into the committed results/ folder (B2.3).
+"""Collect the key result tables and figures into the committed results/ folder.
 
 The pipeline writes its outputs to git-ignored places (data/results/<group>/ and figures/), because
 data/ holds copyrighted footage and figures/ holds the paper's private PDFs. This script copies the

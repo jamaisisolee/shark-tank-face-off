@@ -1,6 +1,4 @@
-"""Phase 4, step 4: the single post-GATE test run (EXECUTION_PLAN.md, Step 7, "Phase 4").
-
-Settings were frozen and pushed before this script was first run (commit f0b5025). The script:
+"""Phase 4, step 4: the single post-GATE test run.
 
   1. Re-derives every per-K hyperparameter on VALIDATION with the GATE rule (as in
      phase4_identity_subspace.py) and STOPS unless each validation macro-F1 equals the committed

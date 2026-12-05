@@ -1,4 +1,4 @@
-"""Phase 2 ablation "support from many vs few founders" on the CACHE ONLY (no text part).
+"""Ablation "support from many vs few founders" on the CACHE ONLY (no text part).
 
 Why cache only: in full Tip-Adapter with the tuned prompts the best alpha is ~0, i.e. the cache
 is switched off, so the number of support founders cannot matter there (first attempt in

@@ -1,4 +1,4 @@
-"""Zero-shot CLIP: predict our 4 expression classes from text prompts alone (task B2, part 1).
+"""Zero-shot CLIP: predict our 4 expression classes from text prompts alone.
 
 "Zero-shot" = CLIP never sees one of our labelled faces. We write sentences such as
 "a photo of a person with a happy facial expression", CLIP turns each sentence into

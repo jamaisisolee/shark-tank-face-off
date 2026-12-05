@@ -1,4 +1,4 @@
-"""Does identity normalisation reduce leakage? (B2.7; prediction in EXECUTION_PLAN.md, "Post-GATE analyses")
+"""Does identity normalisation reduce leakage?
 
 Reads the leakage_check.py runs in data/results/leakage/ (support + validation only, test never used):
   ViT-B-16_face_K{16,all}_a1_b5.5[_<norm>]   probe (primary) and Tip-Adapter at alpha 1, beta 5.5

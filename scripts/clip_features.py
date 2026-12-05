@@ -1,4 +1,4 @@
-"""Encode every face crop with CLIP and save the image features (task B1).
+"""Encode every face crop with CLIP and save the image features.
 
 CLIP turns each image into a list of numbers (a "feature vector") that describes what is in it.
 We compute these ONCE and save them, so zero-shot CLIP and Tip-Adapter (task B2) can reuse

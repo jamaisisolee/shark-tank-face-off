@@ -1,11 +1,5 @@
 """Figures for the final report (paper_final/): the poster v3 charts redrawn for the CVPR page.
 
-The data, colours and chart designs are those of the A0 poster (scripts/plot_poster.py,
-scripts/plot_poster_v3.py). Only the size changes: every figure is drawn at the width it is printed
-in the two-column CVPR 2026 template (one column = 3.28 in, full text width = 6.875 in) with
-6.5-8 pt labels, so figure text sits just below the 9 pt captions, as the template asks. Output is
-vector PDF with the fonts embedded (Hanken Grotesk, the presentation's typeface, from docs/vendor).
-
     uv run python scripts/plot_poster.py   # once: writes the face crops figures/poster/img_*.jpg
     uv run python scripts/plot_paper.py    # writes paper_final/figures/*.pdf
 

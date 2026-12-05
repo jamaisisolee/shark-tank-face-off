@@ -1,4 +1,4 @@
-"""Why Tip-Adapter's memory fails, measured (B2.5; Phase 4.4 "mechanism" in EXECUTION_PLAN.md).
+"""Why Tip-Adapter's memory fails, measured.
 
 Descriptive only: support + validation faces (1,248), test never used, nothing is selected here.
 For every feature version it reports what the memory "sees":

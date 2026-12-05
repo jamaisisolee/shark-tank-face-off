@@ -1,4 +1,4 @@
-"""Face crop vs wide crop (Jan, Phase 2): does showing more of the scene help?
+"""Face crop vs wide crop: does showing more of the scene help?
 
 Reads Cecilia's VALIDATION results only (test is never touched):
   - zero-shot CLIP: data/predictions/prompt_tuning_validation.csv, with the original prompts

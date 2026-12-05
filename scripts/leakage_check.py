@@ -27,7 +27,6 @@ so no label crosses the split. --tip-gate takes Tip-Adapter's alpha / beta per K
 selection (reproduced in results/tables/phase4/memory_validation_none_founder.csv; none and
 founder only) instead of --alpha / --beta.
 
-Use the settings chosen at the GATE (EXECUTION_PLAN.md) for the reported run.
 Writes data/results/leakage/<run>.csv (one row per method, split and seed) and <run>.md.
 <run> = <model>_<view>_K<K>_a<alpha>_b<beta> (or _gate), plus _<norm> unless --norm none.
 """

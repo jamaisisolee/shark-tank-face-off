@@ -1,7 +1,6 @@
-"""Phase 4, step 1 (B2.15): can Tip-Adapter's memory be made to vote? VALIDATION only.
+"""Can Tip-Adapter's memory be made to vote? VALIDATION only.
 
-Pre-registered in EXECUTION_PLAN.md (Step 7, "Phase 4", section 4.2). For every feature version and
-K, two vote options are tuned on the validation founders, exactly like the GATE:
+For every feature version and K, two vote options are tuned on the validation founders, exactly like the GATE:
     exp       GATE weighting exp(-beta(1 - cos)), GATE alpha x beta grid  (reproduces the GATE)
     zsoftmax  standardised top-m temperature softmax (memory_votes.py), alpha x tau x m grid
 Selection: per feature version x K x vote option, the grid point with the best MEAN validation

@@ -35,13 +35,14 @@ def zsoftmax_weights(cos: np.ndarray, tau: float, m: int | None) -> np.ndarray:
     tau : temperature on the standardised scale (higher = only the closest faces count)
     m   : keep the m most similar stored faces per query; None = all
     """
+    # Standardise each query's cosines, so the weights depend on RELATIVE similarity only.
     z = (cos - cos.mean(axis=1, keepdims=True)) / (cos.std(axis=1, keepdims=True) + 1e-8)
     logits = tau * z
     if m is not None and m < cos.shape[1]:
         # Everything below each row's m-th largest value is dropped (weight 0).
         kth = np.partition(logits, -m, axis=1)[:, -m][:, None]
         logits = np.where(logits >= kth, logits, -np.inf)
-    logits -= logits.max(axis=1, keepdims=True)
+    logits -= logits.max(axis=1, keepdims=True)   # numerically stable softmax
     w = np.exp(logits)
     return w / w.sum(axis=1, keepdims=True)
 

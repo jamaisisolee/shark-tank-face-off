@@ -66,9 +66,10 @@ def export(seed: int = 0) -> dict:
         # 512-D numbers on test faces
         t = x[is_test]
         sim = t @ t.T
-        np.fill_diagonal(sim, -9)
+        np.fill_diagonal(sim, -9)   # a face must not be its own nearest neighbour
         nn = sim.argmax(1)
         ft, lt = founder[is_test], label[is_test]
+        # The 16 most similar support faces per test face: what Tip-Adapter's memory would retrieve.
         top = support_rows[np.argsort(-(t @ x[~is_test].T), axis=1)[:, :16]]
         out["stats"][mode] = {
             "nn_same_founder": round(float((ft[nn] == ft).mean()), 3),
@@ -81,11 +82,13 @@ def export(seed: int = 0) -> dict:
         # 3D layout
         y = TSNE(3, metric="cosine", perplexity=30, init="pca", random_state=seed,
                  max_iter=1500).fit_transform(x)
+        # Centre and scale the layout so 95% of points lie inside the unit sphere.
         y -= y.mean(0)
         y /= np.percentile(np.linalg.norm(y, axis=1), 95)
         if ref is None:
             ref = y
         else:
+            # Rotate onto the first ("none") layout, so the slide morphs between modes without spinning.
             rot, _ = orthogonal_procrustes(y, ref)
             y = y @ rot
         out["stats"][mode]["sil_founder_3d"] = round(float(silhouette_score(y[is_test], ft)), 3)
@@ -99,6 +102,7 @@ def export(seed: int = 0) -> dict:
 
 def build_standalone(data: dict) -> Path:
     page = (OUT_DIR / "faceoff.html").read_text()
+    # Inline the data into the page, so the standalone file opens by double-click (no server).
     blob = json.dumps(data, separators=(",", ":"))
     html = ('<!doctype html>\n<html lang="en"><head><meta charset="utf-8">\n'
             '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'

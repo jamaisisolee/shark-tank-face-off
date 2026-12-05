@@ -46,6 +46,7 @@ FIELDS = ["episode_id", "dataset_pitch_number", "company", "n_founders", "pitch_
 
 def merge_groups(cids: list[int], cents: np.ndarray) -> list[int]:
     """Union clusters whose centroid similarity >= MERGE_SIM; returns a group index per cluster."""
+    # Union-find: each cluster starts as its own group; similar pairs are joined into one group.
     parent = list(range(len(cids)))
 
     def find(i):
@@ -127,12 +128,14 @@ def main() -> None:
         grp = merge_groups(cids, cents)
         sizes = g.groupby("pitch_cluster").size()
         wins = g.groupby(["pitch_cluster", "window"]).size().unstack(fill_value=0)
+        # Rank the merged persons by face count: the n_founders largest are suggested as founders.
         gsize = pd.Series(sizes.loc[cids].to_numpy()).groupby(grp).sum()
         rank = {gid: r for r, gid in enumerate(gsize.sort_values(ascending=False, kind="stable").index)}
         sim = cents @ cents.T
         rows = []
         for i, c in enumerate(cids):
             r = rank[grp[i]]
+            # Hints for the reviewer: clusters that look like the same person (or maybe).
             same = [f"{cids[j]} ({sim[i, j]:.2f})" for j in range(len(cids))
                     if j != i and sim[i, j] >= MERGE_SIM]
             maybe = [f"{cids[j]} ({sim[i, j]:.2f})" for j in range(len(cids))

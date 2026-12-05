@@ -1,0 +1,38 @@
+{
+ "_about": "Numbers drawn in the report's Fig. 1 (hero: CLIP cosine similarities) and Fig. A2 (talking: share of neutral test faces predicted surprised). Computed by scripts/plot_poster.py from the CLIP features and the frozen test predictions; read by scripts/plot_paper.py.",
+ "hero": {
+  "cos_same_person_diff_expr_mean": 0.88,
+  "cos_diff_person_same_expr_mean": 0.682,
+  "p_same_person_closer": 0.9785,
+  "n_pairs": [
+   7002,
+   319388
+  ],
+  "n_faces": 1248,
+  "example_me_happy_vs_me_surprised": 0.928,
+  "example_me_happy_vs_other_happy": 0.677,
+  "n_unlabelled_in_mean": 177
+ },
+ "talking": {
+  "test_random|talking": {
+   "n": 51,
+   "zeroshot": 0.118,
+   "emonet": 0.51
+  },
+  "test_random|silent": {
+   "n": 36,
+   "zeroshot": 0.0,
+   "emonet": 0.056
+  },
+  "test_targeted|talking": {
+   "n": 223,
+   "zeroshot": 0.175,
+   "emonet": 0.565
+  },
+  "test_targeted|silent": {
+   "n": 175,
+   "zeroshot": 0.023,
+   "emonet": 0.154
+  }
+ }
+}

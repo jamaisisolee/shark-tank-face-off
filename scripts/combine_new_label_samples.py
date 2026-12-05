@@ -30,6 +30,7 @@ def main() -> None:
     combined = pd.concat(parts, ignore_index=True)
     if combined.face_id.duplicated().any():
         raise SystemExit("Sample face IDs overlap; cannot combine")
+    # One running order over all samples; source_round still records where each face came from.
     combined["order"] = range(1, len(combined) + 1)
     combined.to_csv(OUT, index=False, lineterminator="\n")
     print(f"Wrote {len(combined)} crops -> {OUT}")

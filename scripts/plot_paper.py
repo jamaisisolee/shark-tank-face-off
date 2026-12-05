@@ -4,11 +4,14 @@
     uv run python scripts/plot_paper.py    # writes paper_final/figures/*.pdf
     uv run python scripts/plot_paper.py --public   # writes paper_final_public/figures/*.pdf
 
-Inputs: the committed result tables in results/tables, the label manifest in annotations/, and, for
-the feature map only, the CLIP features in data/ (git-ignored). Nothing is fitted or selected here.
-Face crops come from copyrighted footage, so the teaser and error figures are written only to the
-git-ignored paper_final/ folder. With --public, every face image is replaced by an empty placeholder
-of the same size, for the committed paper_final_public/ copy.
+Inputs: the committed result tables in results/tables (including paper_figure_inputs.json, the
+numbers printed in Fig. 1 and Fig. A2), the label manifest in annotations/, and, for the feature map
+only, the CLIP features in data/ (git-ignored; without them that one figure is skipped). Nothing is
+fitted or selected here. Face crops come from copyrighted footage, so the teaser and error figures
+with faces are written only to the git-ignored paper_final/ folder. With --public, every face image
+is replaced by an empty placeholder of the same size, for the committed paper_final_public/ copy,
+and a PNG of each figure is also written to results/figures/report/. From a fresh clone,
+--public rebuilds every report figure except the feature map.
 """
 
 import json
@@ -31,7 +34,10 @@ from predictions import ROOT  # noqa: E402
 PUBLIC = "--public" in sys.argv   # face images replaced by placeholders (copyright)
 OUT = ROOT / ("paper_final_public" if PUBLIC else "paper_final") / "figures"
 TABLES = ROOT / "results" / "tables"
-POSTER = ROOT / "figures" / "poster"
+POSTER = ROOT / "figures" / "poster"     # face crops (git-ignored, copyrighted)
+FIGURE_INPUTS = TABLES / "paper_figure_inputs.json"   # committed numbers for Fig. 1 and Fig. A2
+RESULTS_PNG = ROOT / "results" / "figures" / "report"  # --public: PNG copies for the results folder
+FEATURES = ROOT / "data" / "features" / "clip_ViT-B-16_face.npy"   # private; feature map only
 VENDOR = ROOT / "docs" / "vendor"
 
 COL, TEXT = 3.28, 6.875   # CVPR 2026 column and text width, inches
@@ -64,6 +70,9 @@ def style() -> None:
 
 def save(fig, name: str) -> None:
     fig.savefig(OUT / f"{name}.pdf", dpi=600)
+    if PUBLIC:  # a PNG copy of every public figure, viewable on GitHub in results/figures/report/
+        RESULTS_PNG.mkdir(parents=True, exist_ok=True)
+        fig.savefig(RESULTS_PNG / f"{name}.png", dpi=300)
     plt.close(fig)
     print("wrote", OUT / f"{name}.pdf")
 
@@ -109,7 +118,7 @@ def headline(split: str) -> pd.DataFrame:
 
 def fig_teaser() -> None:
     """Page-1 teaser: (a) CLIP similarity follows the person; (b) the label-free fix, on pixels."""
-    hero = json.loads((POSTER / "stats.json").read_text())["hero"]
+    hero = json.loads(FIGURE_INPUTS.read_text())["hero"]
     imgs = {k: load_img(POSTER / f"img_{k}.jpg") for k in
             ["me_surprised", "me_happy", "other_happy", "mean", "diff_happy"]}
     s, gap_a, gap_b, h = 0.86, 0.46, 0.22, 1.42
@@ -432,7 +441,7 @@ def fig_confusion() -> None:
 
 
 def fig_errors() -> None:
-    talk = json.loads((POSTER / "stats.json").read_text())["talking"]
+    talk = json.loads(FIGURE_INPUTS.read_text())["talking"]
     fig = plt.figure(figsize=(COL, 1.55))
     s, y0 = 0.86, 0.38
     for i, name in enumerate(["err_1", "err_2"]):
@@ -465,6 +474,9 @@ def main() -> None:
     style()
     for f in (fig_teaser, fig_pipeline, fig_classes, fig_featuremap, fig_kcurve, fig_leakage, fig_kappa,
               fig_results, fig_confusion, fig_errors):
+        if f is fig_featuremap and not FEATURES.exists():  # the only figure that needs private data/
+            print(f"skipped fig_featuremap: needs {FEATURES.relative_to(ROOT)} (git-ignored)")
+            continue
         f()
 
 

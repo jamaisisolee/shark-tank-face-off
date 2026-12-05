@@ -39,9 +39,11 @@ def main() -> None:
     prior = d[d.face_id.isin(previous.face_id)]
     if len(prior) != len(previous):
         raise SystemExit("A prior sampled face is missing from the score table")
+    # Never reuse a camera shot already used by an earlier sample (its frames are near-duplicates).
     used = set(prior.shot_key)
     d = d[~d.shot_key.isin(used)].copy()
     for target in TARGETS:
+        # Geometric mean of the two models' scores: high only when both models agree.
         d[target + "_rank"] = np.sqrt(d[target + "_b0"] * d[target + "_b2"])
     # Existing rare labels occur most often in these windows. A small boost
     # searches them first without excluding any other window.
@@ -57,6 +59,7 @@ def main() -> None:
         for row in pool.itertuples():
             if found == n:
                 break
+            # At most one face per shot and 10 per founder, and 2 per founder per target class.
             if row.shot_key in used or founder_total[row.founder_id] >= 10:
                 continue
             if selection != "random" and founder_target[row.founder_id, selection] >= 2:
@@ -79,6 +82,7 @@ def main() -> None:
         take(group.iloc[rng.permutation(len(group))], n, "random")
 
     sample = pd.DataFrame([r._asdict() | {"selection": sel} for r, sel in picks])
+    # Shuffle, so annotators cannot tell how a face was selected (blinded labelling).
     sample = sample.iloc[rng.permutation(len(sample))].reset_index(drop=True)
     sample.insert(0, "order", np.arange(1, len(sample) + 1))
     sample[["order", "face_id", "founder_id", "split", "window", "path"]].to_csv(

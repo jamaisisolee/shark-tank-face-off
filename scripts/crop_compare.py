@@ -36,6 +36,7 @@ def zeroshot_rows():
     p = pd.read_csv(PRED / "prompt_tuning_validation.csv")
     rows = []
     for b in BACKBONES:
+        # Two rows per backbone: the original prompts, and the best recipe for each crop view.
         for name, pick in [("zero-shot (original prompts)", lambda g: g[g["recipe"] == "original"]),
                            ("zero-shot (best prompts)", lambda g: g)]:
             r = {"method": name, "backbone": b, "norm": "none", "K": "-"}
@@ -47,6 +48,7 @@ def zeroshot_rows():
 
 def tip_rows():
     g = pd.read_csv(PRED / "phase2" / "tip_grid.csv", dtype={"K": str})
+    # Best alpha/beta per backbone x normalisation x K, separately for each view (validation means).
     best = g.groupby(["backbone", "norm", "K", "view"])["macro_F1_mean"].max().unstack("view")
     return [{"method": "Tip-Adapter", "backbone": b, "norm": n, "K": k,
              "face": best.loc[(b, n, k), "face"], "wide": best.loc[(b, n, k), "wide"]}
@@ -62,7 +64,7 @@ def grid_rows(method, file_stem, extra=None):
             g = pd.read_csv(PRED / f"{file_stem}_{v}{suffix}.csv", dtype={"K": str})
             if extra:
                 g = g.query(extra)
-            best[v] = g.groupby(["model", "K"])["macro_F1_mean"].max()
+            best[v] = g.groupby(["model", "K"])["macro_F1_mean"].max()   # best lambda per backbone x K
         for b in BACKBONES:
             for k in KS:
                 if (b, k) in best["face"].index and (b, k) in best["wide"].index:
@@ -74,7 +76,7 @@ def grid_rows(method, file_stem, extra=None):
 def main():
     rows = (zeroshot_rows()
             + tip_rows()
-            + grid_rows("linear probe", "linear_probe_validation_grid", "w_zeroshot == 0"))
+            + grid_rows("linear probe", "linear_probe_validation_grid", "w_zeroshot == 0"))   # probe alone
     d = pd.DataFrame(rows)
     d["wide - face (F1 points)"] = (100 * (d["wide"] - d["face"])).round(1)
     OUT.mkdir(parents=True, exist_ok=True)

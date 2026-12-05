@@ -31,7 +31,7 @@ def main() -> None:
         sys.exit(f"{OUT} exists; splits are fixed. Delete it by hand to redo.")
     p = pd.read_csv(PITCHES)
     meta = pd.read_csv(META).set_index("Pitch Number")
-    p["season"] = p.episode_id.str[1:3].astype(int)
+    p["season"] = p.episode_id.str[1:3].astype(int)   # "S04E01" -> 4
     p["gender"] = p.dataset_pitch_number.map(meta["Pitchers Gender"]).fillna("unknown")
     n_total = p.n_founders.sum()
     names = list(TARGET)
@@ -43,15 +43,19 @@ def main() -> None:
         t = t.reindex(range(len(names)), fill_value=0)
         return (t.T / t.sum(axis=1).replace(0, 1)).T.to_numpy()
 
+    # The founder-weighted outcome and gender mix of the whole sample: what each split should match.
     overall = {c: p.groupby(c).n_founders.sum().div(n_total).to_numpy() for c in ["onscreen_outcome", "gender"]}
     rng = np.random.default_rng(SEED)
     best, best_score = None, np.inf
     for _ in range(N_TRIES):
+        # One random assignment of whole PITCHES (never single founders) to splits, in the target ratio.
         a = rng.choice(len(names), size=len(p), p=want)
         size = np.bincount(a, weights=p.n_founders, minlength=len(names)) / n_total
         seasons = pd.Series(p.season.to_numpy()).groupby(a).nunique().reindex(range(len(names)), fill_value=0)
-        if (seasons < 4).any():
+        if (seasons < 4).any():   # every split must cover at least 4 seasons
             continue
+        # Lower is better: distance from the 50/20/30 founder sizes (weighted 4x, the main goal)
+        # plus distance from the overall outcome and gender mix.
         score = 4 * np.abs(size - want).sum()
         for c in ["onscreen_outcome", "gender"]:
             score += np.abs(share(c, a) - overall[c]).sum()

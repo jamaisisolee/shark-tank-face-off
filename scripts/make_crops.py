@@ -39,13 +39,14 @@ SCALE = VIEWS["face"]["scale"]
 
 def tight_box(size: int = SIZE) -> tuple[int, int, int, int]:
     """Pixel box (x1, y1, x2, y2) of the original detector box inside a saved FACE crop."""
+    # The detector box is the central 1/SCALE of the crop, so the margin on each side is:
     m = size * (1 - 1 / SCALE) / 2
     return int(round(m)), int(round(m)), int(round(size - m)), int(round(size - m))
 
 
 def crop_square(r, scale: float, dy: float) -> tuple[float, float, float]:
     """Top-left corner (in frame pixels) and side of the crop square for one face."""
-    m = max(r.x2 - r.x1, r.y2 - r.y1)
+    m = max(r.x2 - r.x1, r.y2 - r.y1)   # longer side of the detector box
     side = scale * m
     cx, cy = (r.x1 + r.x2) / 2, (r.y1 + r.y2) / 2 + dy * m
     return cx - side / 2, cy - side / 2, side
@@ -63,7 +64,7 @@ def subject_box(r, scale: float, dy: float, W: int, H: int) -> tuple[int, int, i
     """Subject box in crop pixels: from the face top down, full width, inside the frame."""
     x0, y0, side = crop_square(r, scale, dy)
     s = SIZE / side
-    to = lambda v, o: int(round(min(max((v - o) * s, 0), SIZE)))
+    to = lambda v, o: int(round(min(max((v - o) * s, 0), SIZE)))   # frame coordinate -> crop pixel, clipped
     return to(0, x0), to(r.y1, y0), to(W, x0), to(H, y0)
 
 
@@ -80,9 +81,11 @@ def main() -> None:
     d = ff[["face_id", "founder_id"]].join(
         faces[["frame_id", "episode_id", "x1", "y1", "x2", "y2"]], on="face_id")
     d["path"] = f"data/{v['dir']}/" + d.episode_id + "/" + d.face_id + ".jpg"
+    # Above 1 means the crop is upscaled (the face was smaller in the frame than in the crop).
     d["crop_px_per_box"] = SIZE / (v["scale"] * np.maximum(d.x2 - d.x1, d.y2 - d.y1))
-    todo = d if a.force else d[[not (ROOT / p).exists() for p in d.path]]
+    todo = d if a.force else d[[not (ROOT / p).exists() for p in d.path]]   # resume: skip existing crops
     print(f"[{a.view}] {len(d)} founder faces, {len(todo)} crops to make")
+    # Read each frame once and cut out every founder face in it.
     for (ep, frame), g in todo.groupby(["episode_id", "frame_id"], sort=True):
         img = cv2.imread(str(ROOT / "data" / "frames" / ep / f"{frame}.jpg"))
         (out / ep).mkdir(parents=True, exist_ok=True)
@@ -92,6 +95,7 @@ def main() -> None:
 
     cols = ["face_id", "founder_id", "path", "crop_px_per_box"]
     if a.view == "wide":
+        # All frames share one resolution (720p), so one frame gives W and H for the subject boxes.
         r0 = d.iloc[0]
         H, W = cv2.imread(str(ROOT / "data" / "frames" / r0.episode_id / f"{r0.frame_id}.jpg")).shape[:2]
         d[["sx1", "sy1", "sx2", "sy2"]] = [subject_box(r, v["scale"], v["dy"], W, H) for r in d.itertuples()]

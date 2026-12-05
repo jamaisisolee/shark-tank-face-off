@@ -1,4 +1,4 @@
-"""Row-normalised confusion matrices (B2.4): zero-shot CLIP vs EmoNet vs the combined model.
+"""Row-normalised confusion matrices: zero-shot CLIP vs EmoNet vs the combined model.
 
 Analysis of existing Phase 3 test results only (no new choices, nothing re-scored):
   eval/headline/test_{random,targeted}/confusion.csv   (written by evaluate.py)

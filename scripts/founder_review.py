@@ -1,4 +1,4 @@
-"""Step 4.3: per-pitch person clusters (non-Shark faces) + review sheets for founder confirmation.
+"""Per-pitch person clusters (non-Shark faces) + review sheets for founder confirmation.
 
 Uses the per-pitch clusters from scripts/cluster_faces.py, keeping good-quality faces whose
 shark_status (scripts/shark_gallery.py) is "not_shark". Within a pitch, clusters whose centroids

@@ -1,4 +1,4 @@
-"""Step 3: detect faces and compute ArcFace embeddings on every extracted frame.
+"""Detect faces and compute ArcFace embeddings on every extracted frame.
 
 Uses InsightFace `buffalo_l` (SCRFD-10G detector + ArcFace R100 recognition), CPU provider
 (deterministic; CoreML was no faster). Licence: InsightFace pretrained models are for

@@ -1,5 +1,4 @@
-"""Linear probe: a simple classifier trained on the CLIP features of labelled support faces
-(see EXECUTION_PLAN.md for the frozen protocol).
+"""Linear probe: a simple classifier trained on the CLIP features of labelled support faces.
 
 Question it answers: does Tip-Adapter's cache beat simply TRAINING a classifier on the same
 labelled examples?

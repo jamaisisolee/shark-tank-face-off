@@ -1,7 +1,7 @@
 """Charts for poster v3 (A0): the v2 charts redrawn in the poster's palette with larger text.
 
 v2's charts printed their smallest labels at about 4–6 mm (12–18 pt). Here every chart is drawn
-at its printed width (259 mm, one poster column) and no label goes below 20 pt (about 7 mm),
+at its printed width (259 mm, one poster column) and no label goes below 22 pt (7.8 mm),
 so it can be read from about 2 m. Data and numbers are the same as scripts/plot_poster.py; only
 style and size change. Text stays as SVG <text> so the poster page sets it in IBM Plex Sans.
 
@@ -40,7 +40,7 @@ EXPR = {"neutral": SAND, "happy": TEAL_DEEP, "surprised": TEAL, "negative": INK}
 PERSON = ["#1F6E78", "#E2685A", "#D9A520", "#8B63D6", "#3F7FBF", "#5E9B47"]
 OTHER = "#D6D1C6"
 
-S, M, L = 20, 22, 24   # label sizes in pt: small (ticks), medium (labels), large (values)
+S, M, L = 22, 24, 26   # label sizes in pt: small (ticks), medium (labels), large (values); 22 pt = 7.8 mm
 
 
 def style() -> None:
@@ -90,7 +90,7 @@ def chart_results() -> None:
               .replace("Probe + zero-shot\n+ founder norm (ours)", "Probe + zero-shot\n+ founder mean (ours)")
               for _, lab, _ in RESULT_ROWS]
     axes[0].set_yticks(np.arange(len(RESULT_ROWS))[::-1], labels, fontsize=S, linespacing=1.0)
-    fig.subplots_adjust(left=0.33, right=0.985, top=0.91, bottom=0.15)
+    fig.subplots_adjust(left=0.375, right=0.985, top=0.91, bottom=0.15)
     save(fig, "chart_results")
 
 
@@ -193,7 +193,7 @@ def chart_kappa() -> None:
     ax.set_xlabel("Cohen's κ with one annotator (0 = chance, 1 = perfect)", fontsize=S)
     ax.spines["left"].set_visible(False)
     ax.grid(axis="x", color=GRID, lw=1, zorder=0)
-    fig.subplots_adjust(left=0.25, right=0.99, top=0.99, bottom=0.21)
+    fig.subplots_adjust(left=0.27, right=0.99, top=0.99, bottom=0.22)
     save(fig, "chart_kappa")
 
 
@@ -246,10 +246,10 @@ def chart_classes() -> None:
             left += n
         ax.text(left + 12, yi, f"{left:,} · {founders[s]} founders", va="center", fontsize=S, color=MUTED)
     ax.set_yticks(y, sets, fontsize=S)
-    ax.set_xlim(0, 1060)
+    ax.set_xlim(0, 1120)
     ax.set_xticks([])
     ax.spines["left"].set_visible(False), ax.spines["bottom"].set_visible(False)
-    fig.subplots_adjust(left=0.235, right=0.995, top=0.98, bottom=0.02)
+    fig.subplots_adjust(left=0.25, right=0.995, top=0.98, bottom=0.02)
     save(fig, "chart_classes")
 
 

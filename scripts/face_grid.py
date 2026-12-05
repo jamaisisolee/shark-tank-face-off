@@ -23,6 +23,8 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.font_manager import FontProperties
+from matplotlib.textpath import TextPath
 from PIL import Image
 
 from predictions import CLASSES, ROOT, RUN_KEYS, SPLITS, load_faces, load_predictions
@@ -33,9 +35,31 @@ NAMES = {
     "tip_adapter": "Tip",
     "tip_adapter_idnorm": "Tip+ID",
     "tip_adapter+founder": "Tip+ID",
+    "tip_adapter+global": "Tip+global",
+    "tip_adapter+random": "Tip+random",
     "linear_probe": "Probe",
+    "linear_probe+founder": "Probe+ID",
+    "linear_probe+zeroshot": "Probe+ZS",
+    "linear_probe+zeroshot+founder": "Probe+ZS+ID",
     "emonet": "EmoNet",
 }
+# Methods with long generated names, matched by prefix (e.g. "fusion[stack+bias]:probe + ...").
+PREFIX_NAMES = {"fusion": "Combined", "emonet": "EmoNet"}
+
+
+def display_name(method):
+    if method in NAMES:
+        return NAMES[method]
+    for prefix, name in PREFIX_NAMES.items():
+        if method.startswith(prefix):
+            return name
+    return method
+
+
+def text_width_in(s, size, weight="normal"):
+    """Rendered width of a string in inches (used to size the tiles so labels never overlap)."""
+    path = TextPath((0, 0), s, size=size, prop=FontProperties(weight=weight))
+    return path.get_extents().width / 72
 RIGHT, WRONG, INK = "#1a7f37", "#cf222e", "#1f2328"
 COLS = 5
 
@@ -44,8 +68,7 @@ def short_names(runs):
     """Display name per run; add K or view only when a method appears twice."""
     names = {}
     for r in runs:
-        base = ("Fusion" if r["method"].startswith("fusion[")
-                else NAMES.get(r["method"], r["method"]))
+        base = display_name(r["method"])
         twins = [o for o in runs if o["method"] == r["method"]]
         if len(twins) > 1:
             extra = [f"K={r['K']}" if len({o["K"] for o in twins}) > 1 else "",
@@ -118,16 +141,22 @@ def main():
     table = table.set_index("face_id")
 
     # Layout in inches: image, then one text line for the truth and one per model.
+    # Each column is as wide as the widest label under any tile (at least the image width),
+    # so long model names never run into the neighbouring tile or off the page.
     rows = int(np.ceil(len(chosen) / COLS))
-    img, gap, line_h, pad = 1.3, 0.08, 0.12, 0.14
+    img, gap, line_h, pad = 1.3, 0.12, 0.13, 0.18
+    labels = [f"{n}: {c} ✗" for n in names.values() for c in CLASSES]
+    text_w = max([text_width_in(t, 6) for t in labels]
+                 + [text_width_in(f"True: {c}", 7, "bold") for c in CLASSES])
+    col_w = max(img, text_w + 0.06)
     text_h = (1 + len(names)) * line_h
     cell_h = img + text_h + pad
-    W, H = COLS * img + (COLS + 1) * gap, rows * cell_h + gap
+    W, H = COLS * col_w + (COLS + 1) * gap, rows * cell_h + gap
     fig = plt.figure(figsize=(W, H))
     axes = []
     for k in range(len(chosen)):
         r, c = divmod(k, COLS)
-        x0 = gap + c * (img + gap)
+        x0 = gap + c * (col_w + gap) + (col_w - img) / 2
         y0 = H - gap - r * cell_h - img
         ax = fig.add_axes([x0 / W, y0 / H, img / W, img / H])
         ax.axis("off")
@@ -150,8 +179,9 @@ def main():
     tag = "chosen" if args.faces else args.pick
     out = args.out or ROOT / "figures" / f"face_grid_{args.split}_{tag}"
     out.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out.with_suffix(".pdf"))
-    fig.savefig(out.with_suffix(".png"), dpi=200)
+    # bbox "tight" as a safety net: nothing drawn outside the canvas gets clipped.
+    fig.savefig(out.with_suffix(".pdf"), bbox_inches="tight", pad_inches=0.05)
+    fig.savefig(out.with_suffix(".png"), dpi=200, bbox_inches="tight", pad_inches=0.05)
     print(f"wrote {out.with_suffix('.pdf')} and .png")
     print("faces:", ",".join(chosen))
 

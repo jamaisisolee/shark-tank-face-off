@@ -1,4 +1,4 @@
-"""Refit the FROZEN combined model on support + validation faces (post-GATE option, 20 Nov).
+"""Refit the FROZEN combined model on support + validation faces (post-GATE option).
 
 Same pipeline and settings as chosen at the GATE (fusion_selected.json: inputs, combination mode,
 stacker lambda, probe backbone / features / normalisation / mirror / lambda). Nothing is

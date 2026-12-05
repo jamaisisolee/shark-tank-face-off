@@ -1,4 +1,4 @@
-"""Step 4.5: smooth each face's prediction with the same founder's nearby faces.
+"""Smooth each face's prediction with the same founder's nearby faces.
 
 Idea: a founder's expression rarely changes within a second or two, but single frames are noisy
 (a mouth caught mid-word looks "surprised"). So replace each face's class probabilities by a

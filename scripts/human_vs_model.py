@@ -1,24 +1,23 @@
-"""Is the model as good as a second human? (B2.9)
+"""Is the model as good as a second human?
 
 Analysis of existing predictions only: nothing is fitted or selected, so scoring the random test
 set here re-reads the frozen GATE predictions and does not re-use the test set for tuning.
 
-Faces: Round 1 was labelled independently by two annotators (Jan and Cecilia); the two then
+Faces: Round 1 was labelled independently by two annotators; the two then
 settled their disagreements together (adjudicate.py), which gives the benchmark label. Those
 faces cover all 186 random-test faces and 122 validation faces (support faces are left out: the
 trained models learned from them). Six-class labels are mapped to four classes (angry, sad,
 fear -> negative); faces where either annotator said "uncertain" are dropped (the model cannot
 abstain), and the count is reported.
 
-Models (the three in the confusion figure, B2.4): zero-shot CLIP ViT-B/16 (face crop), raw
-EmoNet, and the combined model (fusion_selected.csv, the 19 Nov 13:26 file that was scored).
-Each file is checked against the published macro-F1 before use.
+Models: zero-shot CLIP ViT-B/16 (face crop), raw EmoNet, and the combined model (fusion_selected.csv,
+the 19 Nov 13:26 file that was scored). Each file is checked against the published macro-F1 before use.
 
 Yardstick. The adjudicated label was agreed by the same two annotators, so each human's score
 against it is inflated (on every disagreement it equals one of them). The fair comparison is
 therefore with ONE human at a time:
-    human vs human   = Cohen's kappa(Jan, Cecilia)
-    model vs a human = mean of kappa(model, Jan) and kappa(model, Cecilia)
+    human vs human   = Cohen's kappa
+    model vs a human = mean of kappa (model, human_1) and kappa (model, human_2)
 with a paired founder-bootstrap CI (2,000 resamples, same draws as evaluate.py) on the difference.
 Agreement with the adjudicated label (kappa, macro-F1) is reported too, with that caveat.
 Last, faces are split into "the two humans agreed" vs "disagreed" (four-class level), with the

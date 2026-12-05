@@ -3,9 +3,9 @@
 Everything is re-read from finished results; nothing is fitted or selected here.
   charts (vector SVG, text as paths, drawn at their printed size):
     results     test macro-F1 of the main models, random and targeted test, founder-bootstrap CIs
-    leakage     B2.7: inflation from a random split, linear probe, per identity normalisation
-    kappa       B2.9: kappa with one annotator, models vs the two annotators
-    featuremap  B2.6: 2D PCA of the 748 support faces, raw vs founder mean removed, coloured by person
+    leakage     inflation from a random split, linear probe, per identity normalisation
+    kappa       kappa with one annotator, models vs the two annotators
+    featuremap  2D PCA of the 748 support faces, raw vs founder mean removed, coloured by person
     classes     four-class label counts per set
     kcurve      targeted test, linear probe vs labels per class: raw, founder norm, random-founder control
   talking (in stats.json): how often a neutral face is called "surprised", talking vs silent.

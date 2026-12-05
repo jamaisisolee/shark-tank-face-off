@@ -1,4 +1,4 @@
-"""Step 2: extract 1 fps frames per pitch, detect shots, and write the frame manifest.
+"""Extract 1 fps frames per pitch, detect shots, and write the frame manifest.
 
 For each pitch in annotations/pitches.csv:
   * ffmpeg extracts one full-resolution JPEG per second from pitch_start to pitch_end

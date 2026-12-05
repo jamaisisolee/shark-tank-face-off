@@ -1,4 +1,4 @@
-"""How Tip-Adapter's memory turns similarities into votes (Phase 4.2, B2.15 in EXECUTION_PLAN.md).
+"""How Tip-Adapter's memory turns similarities into votes.
 
 Tip-Adapter's score for a query face q is
 

@@ -1,4 +1,4 @@
-"""Step 6, Gate B: settle the label disagreements between two annotators, together.
+"""Settle the label disagreements between two annotators, together.
 
 Shows each crop where the two annotators gave different labels, with both answers. You agree
 on the final answer and press its key (same keys as label_tool.py). Tags start as the union of

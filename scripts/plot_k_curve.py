@@ -1,4 +1,4 @@
-"""K-curve figure (B2.1): test macro-F1 vs number of shots K, face crop.
+"""K-curve figure: test macro-F1 vs number of shots K, face crop.
 
 Analysis of existing Phase 3 test results only (no new choices, nothing re-scored):
   eval/tip_adapter/test_{random,targeted}/metrics.csv

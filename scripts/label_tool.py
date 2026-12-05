@@ -1,4 +1,4 @@
-"""Step 6: keyboard labelling tool for expression labels (one crop at a time).
+"""Keyboard labelling tool for expression labels (one crop at a time).
 
 Shows only the face crop (no founder, pitch, window or outcome). Keys:
   tags first (toggle):  t = talking   f = face turned   o = occluded

@@ -40,6 +40,7 @@ def main() -> None:
     prior = d[d.face_id.isin(previous.face_id)]
     if len(prior) != len(previous):
         raise SystemExit("Previous sample missing from score table")
+    # Never reuse a camera shot already used by an earlier sample (its frames are near-duplicates).
     used = set(prior.shot_key)
     d = d[~d.shot_key.isin(used)].copy()
     r1 = pd.read_csv(ROOT / "annotations/expression_labels.csv")[["face_id", "label"]]
@@ -47,6 +48,7 @@ def main() -> None:
     known = pd.concat([r1, jan[jan["round"] != "1"][["face_id", "label"]]])
     known = known[known.label == "fear"].merge(
         ff[["face_id", "founder_id", "t_episode"]], on="face_id")
+    # Seconds to the same founder's nearest face already labelled fear: expressions cluster in time.
     d["nearest_fear_sec"] = np.inf
     for founder, group in known.groupby("founder_id"):
         mask = d.founder_id == founder
@@ -65,6 +67,7 @@ def main() -> None:
         for row in pool.itertuples():
             if count == n:
                 break
+            # At most one face per shot and 8 per founder (fewer for "near" picks).
             if row.shot_key in used or founder_count[row.founder_id] >= 8:
                 continue
             if source == "near" and near_count[row.founder_id] >= 2:
@@ -78,6 +81,7 @@ def main() -> None:
         if count != n:
             raise SystemExit(f"Only {count}/{n} eligible for {source}")
 
+    # "near": faces within 30 s of a known fear face of the same founder, closest first.
     for split, n in NEAR.items():
         pool = d[(d.split == split) & (d.nearest_fear_sec <= 30)]
         take(pool.sort_values(["nearest_fear_sec", "fear_rank", "face_id"],
@@ -86,6 +90,7 @@ def main() -> None:
         take(d[d.split == split].sort_values(["fear_rank", "face_id"],
                                                ascending=[False, True]), n, "model")
     sample = pd.DataFrame([r._asdict() for r in picks])
+    # Shuffle, so the reviewer cannot tell how a face was selected (blinded review).
     sample = sample.iloc[np.random.default_rng(20261121).permutation(len(sample))].reset_index(drop=True)
     sample.insert(0, "order", np.arange(1, len(sample) + 1))
     sample[["order", "face_id", "founder_id", "split", "window", "path"]].to_csv(

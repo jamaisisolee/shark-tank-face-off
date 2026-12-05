@@ -22,6 +22,7 @@ def preprocess(path: str, size: int) -> np.ndarray:
     if img is None:
         raise FileNotFoundError(path)
     img = cv2.cvtColor(cv2.resize(img, (size, size)), cv2.COLOR_BGR2RGB).astype(np.float32) / 255
+    # ImageNet mean/SD normalisation, as the HSEmotion models expect; channels first for ONNX.
     img = (img - np.array([0.485, 0.456, 0.406], np.float32)) / np.array([0.229, 0.224, 0.225], np.float32)
     return img.transpose(2, 0, 1)
 
@@ -37,7 +38,7 @@ def main() -> None:
                 "enet_b2_8": "enet_b2_8_scores.parquet",
                 "enet_b0_8_best_afew": "enet_b0_8_best_afew_scores.parquet"}[a.model]
     out_path = ROOT / "data/faces" / out_name
-    size = 224 if "_b0_" in a.model else 260
+    size = 224 if "_b0_" in a.model else 260   # input size of each network
     if not model.exists():
         raise SystemExit(f"Missing {model}")
     ff = pd.read_parquet(ROOT / "data/faces/founder_faces.parquet")
@@ -45,7 +46,7 @@ def main() -> None:
     d = ff.loc[ff.good_quality, ["face_id"]].merge(crops, on="face_id", validate="one_to_one")
     if out_path.exists():
         old = pd.read_parquet(out_path)
-        if set(old.face_id) == set(d.face_id) and len(old) == len(d):
+        if set(old.face_id) == set(d.face_id) and len(old) == len(d):   # skip if already complete
             print(f"Already scored all {len(d)} crops: {out_path}")
             return
     opts = ort.SessionOptions()
@@ -57,6 +58,7 @@ def main() -> None:
         part = d.iloc[start:start + a.batch_size]
         x = np.stack([preprocess(p, size) for p in part.path])
         logits = session.run(None, {"input": x})[0]
+        # Softmax over the 8 classes (max subtracted for numerical stability).
         z = logits - logits.max(axis=1, keepdims=True)
         exp = np.exp(z)
         probs = exp / exp.sum(axis=1, keepdims=True)

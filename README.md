@@ -7,7 +7,8 @@ Final project, 20600 Deep Learning for Computer Vision, Bocconi University
 
 **[Interactive presentation](https://jamaisisolee.github.io/shark-tank-face-off/)** ·
 **[Beat CLIP game](https://jamaisisolee.github.io/shark-tank-face-off/beat-clip/)** ·
-[Results tables and figures](results/README.md) · [Report source](paper_final/main.tex)
+**[Report (PDF)](paper_final_public/main.pdf)** · [Results tables and figures](results/README.md) ·
+[Scripts guide](scripts/README.md)
 
 We recognise **displayed** facial expressions of founders in *Shark Tank US* pitches: neutral,
 happy, surprised and negative (angry, sad or fear). We compare zero-shot CLIP, Tip-Adapter, a
@@ -61,17 +62,20 @@ confidence interval and the script that produced it.
 |---|---|
 | `annotations/` | Pitch timestamps, founder review, adjudicated expression labels (all manual work) |
 | `annotations/four_class/` | The benchmark: 748 support / 500 validation / 186 random test + 620 targeted test faces, person-disjoint ([README](annotations/four_class/README.md)) |
-| `scripts/` | Data pipeline, labelling tools, models, evaluation and figures |
-| `results/` | Aggregate result tables and figures; see its [index](results/README.md) |
-| `paper_final/` | LaTeX source of the final report (CVPR 2026 template) |
+| `scripts/` | Data pipeline, labelling tools, models, evaluation and figures, grouped by stage in the [scripts guide](scripts/README.md) |
+| `results/` | Result tables, plots and every report figure as PNG (`figures/report/`); the [index](results/README.md) maps each paper figure and table to its file and script |
+| `paper_final_public/` | The final report: PDF and LaTeX source (CVPR 2026 template), with face images replaced by placeholders |
+| `tests/` | Regression tests for the scorer, the results export and the feature cache |
 | `docs/` | Interactive presentation and Beat CLIP game, served on GitHub Pages; the 3D dots are illustrative, the scores are study results |
 | `presentation/` | Interactive showcase slides (`faceoff_standalone.html` opens by double-click) |
 | `EXECUTION_PLAN.md` | Dated record of every experiment decision, frozen setting and test run |
 | `LABELLING_GUIDE.md` | Expression annotation rules |
 
-The main scripts are `prepare_four_class_data.py`, `clip_features.py`, `clip_zeroshot.py`,
-`clip_tip_adapter.py`, `linear_probe.py`, `identity_norm.py`, `emonet_predict.py`, `fusion.py`,
-`evaluate.py` and `rq2.py`; [results/README.md](results/README.md) maps each result to its script.
+The code keeps the stages apart: data processing (`extract_frames.py` … `prepare_four_class_data.py`),
+features (`clip_features.py`, `emonet_predict.py`), models (`clip_zeroshot.py`, `clip_tip_adapter.py`,
+`linear_probe.py`, `identity_norm.py`, `fusion.py`), test predictions at frozen settings
+(`phase3_test_predictions.py`) and evaluation (`evaluate.py`, `error_analysis.py`, `rq2.py`). The
+[scripts guide](scripts/README.md) lists every script by stage.
 
 ## Setup and reproduction
 
@@ -81,7 +85,14 @@ Python 3.14 and [uv](https://docs.astral.sh/uv/) are required:
 uv sync --locked
 uv run python scripts/prepare_four_class_data.py   # rebuilds the four-class CSVs from the annotations
 uv run python -m unittest discover -s tests -v      # regression tests
+uv run python scripts/plot_paper.py --public        # rebuilds the report figures from results/
 ```
+
+Every number in the report is in a committed table under `results/tables/`, and the
+[results index](results/README.md#reproduce-the-report) lists, for each paper figure and table, the
+file it reads and the script that wrote it. From a fresh clone, `plot_paper.py --public` rebuilds
+every report figure except the feature map (Fig. 4, which needs the CLIP features); the PDF then
+compiles with `cd paper_final_public && tectonic -X compile main.tex` (or pdfLaTeX on Overleaf).
 
 The footage, frames, face crops, feature arrays, model weights and per-face predictions are
 **not** in this repository (the footage is copyrighted; they live in the git-ignored `data/`), so
@@ -94,8 +105,8 @@ Do not reselect settings on the test set.
 ## Data, ethics and licenses
 
 Labels describe visible expressions, not a person's feelings or character. The funding analysis is
-observational and too small to support causal claims. The report's figures are not committed
-because two of them contain frames of the footage.
+observational and too small to support causal claims. No frames or face crops are committed: in
+the public report and in `results/figures/report/`, the two figures with faces show placeholders.
 
 The [MIT license](LICENSE) covers original material in this repository. It does not grant rights to
 *Shark Tank* footage, face crops, third-party datasets or model weights.

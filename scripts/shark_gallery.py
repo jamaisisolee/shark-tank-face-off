@@ -58,6 +58,7 @@ def main() -> None:
         idx = np.flatnonzero(np.isin(gc, grp.cluster_id))
         c = emb[idx].mean(0)
         c /= np.linalg.norm(c)
+        # Keep only the "core" faces close to the cluster mean, so a few strays cannot shift it.
         core = idx[emb[idx] @ c >= CORE_SIM]
         g = emb[core].mean(0)
         names.append(name)
@@ -69,10 +70,11 @@ def main() -> None:
     # Compare each face only with the Sharks on its pitch's panel
     pres = presence(sorted(faces.dataset_pitch_number.unique()))
     on_panel = np.array([[p in pres[n] for n in names] for p in faces.dataset_pitch_number])
-    sims = np.where(on_panel, emb @ gallery.T, -1.0)
+    sims = np.where(on_panel, emb @ gallery.T, -1.0)   # Sharks not on this panel can never match
     best = sims.argmax(1)
     faces["shark_sim"] = sims[np.arange(len(faces)), best]
     faces["shark_label"] = np.array(names)[best]
+    # >= SHARK_SIM: Shark; between the two thresholds: uncertain (later excluded); below: not a Shark.
     faces["shark_status"] = np.select(
         [faces.shark_sim >= SHARK_SIM, faces.shark_sim >= UNCERTAIN_SIM],
         ["shark", "uncertain"], "not_shark")

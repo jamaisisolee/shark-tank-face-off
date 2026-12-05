@@ -22,6 +22,7 @@ CLASSES = {"neutral", "happy", "surprised", "angry", "sad", "fear"}
 
 
 def stable_key(value: str) -> str:
+    # A seeded hash gives every face and founder a fixed pseudo-random rank, independent of file order.
     return hashlib.sha256(f"{SEED}:{value}".encode()).hexdigest()
 
 
@@ -34,6 +35,7 @@ def spread_across_founders(group: pd.DataFrame, cap: int) -> pd.DataFrame:
         for founder, rows in group.groupby("founder_id")
     }
     founders = sorted(by_founder, key=lambda founder: stable_key(str(founder)))
+    # Round robin: each founder's 1st face, then each founder's 2nd, ... so no founder dominates the cap.
     picked = []
     depth = 0
     while len(picked) < cap:
@@ -63,6 +65,7 @@ def main() -> None:
     jan = jan[["face_id", "round", "label"]].drop_duplicates(
         ["face_id", "round"], keep="last")
     jan["label_source"] = "jan_reviewed"
+    # Adjudicated labels come last, so they win over Jan's reviewed label for the same face.
     labels = pd.concat([jan, final]).drop_duplicates(
         ["face_id", "round"], keep="last")
     support = samples[samples.split == "support"].merge(
@@ -72,6 +75,7 @@ def main() -> None:
     if not set(support.label).issubset(CLASSES | {"uncertain"}):
         raise SystemExit("Unexpected label")
     support = support[support.label != "uncertain"].copy()
+    # Only the majority classes are capped; rare classes keep every face.
     parts = [spread_across_founders(group, CAPS.get(label, len(group)))
              for label, group in support.groupby("label")]
     out = pd.concat(parts).sort_values(["round", "order", "face_id"])

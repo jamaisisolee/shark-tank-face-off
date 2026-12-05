@@ -29,6 +29,7 @@ def load(annotator: str, rnd: str) -> pd.DataFrame:
     if not f.exists():
         raise SystemExit(f"No labels from '{annotator}' yet ({f}).")
     d = pd.read_csv(f, dtype={"round": str})
+    # Rows labelled from the combined queue carry round "auto": map them back to their source round.
     if (d["round"] == "auto").any():
         combined = pd.read_csv(ROOT / "annotations/label_new_combined.csv", dtype={"source_round": str})
         if combined.face_id.duplicated().any():
@@ -48,8 +49,8 @@ def kappa(a: pd.Series, b: pd.Series) -> float:
     cats = sorted(set(a) | set(b), key=str)
     t = pd.crosstab(a, b).reindex(index=cats, columns=cats, fill_value=0).to_numpy(float)
     n = t.sum()
-    po = np.trace(t) / n
-    pe = (t.sum(1) * t.sum(0)).sum() / n**2
+    po = np.trace(t) / n                          # observed agreement
+    pe = (t.sum(1) * t.sum(0)).sum() / n**2       # agreement expected by chance from each rater's label mix
     return float("nan") if pe == 1 else (po - pe) / (1 - pe)
 
 
@@ -66,7 +67,7 @@ def sheet(rows: pd.DataFrame, names: list[str], out) -> None:
         cv2.putText(tile, f"#{r.order}", (6, 22), cv2.FONT_HERSHEY_SIMPLEX, 0.65, (255, 255, 255), 2, cv2.LINE_AA)
         tiles.append(tile)
     cols = 5
-    tiles += [np.full_like(tiles[0], 255)] * (-len(tiles) % cols)
+    tiles += [np.full_like(tiles[0], 255)] * (-len(tiles) % cols)   # pad the last row with blank tiles
     grid = np.vstack([np.hstack(tiles[i:i + cols]) for i in range(0, len(tiles), cols)])
     cv2.imwrite(str(out), grid, [cv2.IMWRITE_JPEG_QUALITY, 90])
 

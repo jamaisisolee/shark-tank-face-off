@@ -45,6 +45,7 @@ def main() -> None:
             for recipe, t in txt.items():
                 res = {}
                 for split, df in [("val", val), ("support", sup)]:
+                    # Cosine similarity of each face to each class prompt, times CLIP's usual scale of 100.
                     logits = 100 * feats[row_of[df["face_id"]].to_numpy()] @ t.T
                     pred = pd.Series([OUR_CLASSES[i] for i in logits.argmax(axis=1)])
                     res[split] = scores(df["label"].reset_index(drop=True), pred)
@@ -70,6 +71,7 @@ def main() -> None:
     for backbone in args.models:
         t = tab[(tab.backbone == backbone) & (tab.view == "face")].set_index("recipe")
         best = t["val_macro_F1"].idxmax()
+        # Keep the original prompts unless another recipe wins by more than MIN_GAIN (guards against noise).
         chosen = best if t.loc[best, "val_macro_F1"] > t.loc["original", "val_macro_F1"] + MIN_GAIN else "original"
         print(f"{backbone}: chosen recipe = {chosen}  (validation macro-F1 {t.loc[chosen, 'val_macro_F1']:.3f}, "
               f"original {t.loc['original', 'val_macro_F1']:.3f})")

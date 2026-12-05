@@ -51,10 +51,10 @@ def main() -> None:
         with torch.no_grad():
             for i in range(0, len(paths), 16):
                 x = torch.stack([ep.prepare(p, scale) for p in paths[i : i + 16]]).to(device)
-                probs.append(torch.softmax(net(x)["expression"], dim=1).cpu().numpy())
+                probs.append(torch.softmax(net(x)["expression"], dim=1).cpu().numpy())   # 8-class probabilities
         pred8 = pd.DataFrame(np.concatenate(probs), columns=[f"p_{c}" for c in ep.CLASSES])
         pred8["face_id"] = val["face_id"]
-        pred = map_to_four(pred8)["pred"]
+        pred = map_to_four(pred8)["pred"]   # EmoNet's 8 classes -> our 4 (mapping fixed in advance)
 
         f1 = f1_per_class(val["label"], pred)
         rows.append(

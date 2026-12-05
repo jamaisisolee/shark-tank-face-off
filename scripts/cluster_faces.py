@@ -1,4 +1,4 @@
-"""Step 4.1: cluster face embeddings and find Shark candidates for manual labelling.
+"""Cluster face embeddings and find Shark candidates for manual labelling.
 
 Two-stage clustering of good-quality faces (cheap, deterministic):
   1. Per pitch: average-linkage on ArcFace cosine distance -> pitch clusters (>= MIN_SIZE faces).

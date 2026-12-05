@@ -1,4 +1,4 @@
-"""Phase 3: test predictions for Tip-Adapter and the linear probe at the FROZEN (GATE) settings.
+"""Test predictions for Tip-Adapter and the linear probe at the FROZEN (GATE) settings.
 
 Nothing is chosen here. Every setting is read from the Phase 2 files:
   - Tip-Adapter alpha/beta per backbone x view x norm x K: data/predictions/phase2/tip_selected.csv

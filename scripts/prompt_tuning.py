@@ -1,4 +1,4 @@
-"""Phase 2, step 1: choose the zero-shot CLIP prompts on VALIDATION founders only.
+"""Choose the zero-shot CLIP prompts on VALIDATION founders only.
 
 Plan (EXECUTION_PLAN Step 7.1): "Zero-shot CLIP with prompt templates (tune templates on
 validation people only)". We compare the small, pre-defined set of prompt recipes in

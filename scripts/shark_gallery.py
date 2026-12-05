@@ -1,4 +1,4 @@
-"""Step 4.2: build a Shark gallery from the labelled clusters and flag Shark faces everywhere.
+"""Build a Shark gallery from the labelled clusters and flag Shark faces everywhere.
 
 Gallery: for each labelled Shark/guest cluster in annotations/shark_clusters.csv, the mean
 ArcFace embedding of its *core* faces (cosine similarity >= CORE_SIM to the cluster mean),

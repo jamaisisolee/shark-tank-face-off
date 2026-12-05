@@ -1,9 +1,8 @@
 """Choose the zero-shot CLIP prompts on VALIDATION founders only.
 
-Plan (EXECUTION_PLAN Step 7.1): "Zero-shot CLIP with prompt templates (tune templates on
-validation people only)". We compare the small, pre-defined set of prompt recipes in
-clip_zeroshot.PROMPT_RECIPES (each has a stated reason) instead of searching thousands of word
-combinations, which would overfit the 500 validation faces. Test faces are never scored.
+We compare the small, pre-defined set of prompt recipes in clip_zeroshot.PROMPT_RECIPES (each has a 
+stated reason) instead of searching thousands of word combinations, which would overfit the 500 
+validation faces. Test faces are never scored.
 
 For every backbone x view x recipe: validation macro-F1, accuracy and per-class F1.
 The support-pool score is printed next to it for information only: if a recipe wins on

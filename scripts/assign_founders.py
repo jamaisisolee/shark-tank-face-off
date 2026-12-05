@@ -1,4 +1,4 @@
-"""Step 4.5: final founder face set from the reviewed annotations/founders.csv.
+"""Final founder face set from the reviewed annotations/founders.csv.
 
 1. Validate founders.csv: every row checked; roles valid; founder numbers 1..n_founders per
    pitch with no gaps. Rows with role mixed/shark/ignore are reported and excluded.

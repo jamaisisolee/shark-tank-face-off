@@ -1,4 +1,4 @@
-"""Identity-normalisation figure and table (B2.2): none vs founder vs global vs random founder.
+"""Identity-normalisation figure and table: none vs founder vs global vs random founder.
 
 Analysis of existing Phase 3 test results only (no new choices, nothing re-scored):
   eval/tip_adapter/test_{random,targeted}/metrics.csv

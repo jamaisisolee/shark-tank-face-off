@@ -1,7 +1,5 @@
 """Phase 4, step 5 (B2.12): smooth each face's prediction with the same founder's nearby faces.
 
-Pre-registered in EXECUTION_PLAN.md (Step 7, "Phase 4", section 4.3).
-
 Idea: a founder's expression rarely changes within a second or two, but single frames are noisy
 (a mouth caught mid-word looks "surprised"). So replace each face's class probabilities by a
 weighted average with the founder's other faces nearby in time:

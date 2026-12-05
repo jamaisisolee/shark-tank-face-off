@@ -1,4 +1,4 @@
-"""Tip-Adapter: improve zero-shot CLIP with a few labelled faces per class (task B2, part 2).
+"""Tip-Adapter: improve zero-shot CLIP with a few labelled faces per class.
 
 Tip-Adapter (Zhang et al., 2022) is "training-free": nothing is trained, we only store examples.
   1. Pick K labelled SUPPORT faces per class. Their CLIP features are the cache "keys",

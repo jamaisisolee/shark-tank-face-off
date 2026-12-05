@@ -1,4 +1,4 @@
-"""Step 5.2: person-disjoint splits for the CV experiments (RQ1).
+"""Person-disjoint splits for the CV experiments (RQ1).
 
 Whole pitches are assigned to a split, so co-founders always share a split and nobody appears
 in two splits. Targets (founders): support ~50%, validation ~20%, test ~30%.

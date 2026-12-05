@@ -1,4 +1,4 @@
-"""Feature-space picture (B2.6): who vs what in CLIP's face features, before and after removing identity.
+"""Feature-space picture: who vs what in CLIP's face features, before and after removing identity.
 
 Descriptive only: the 748 labelled support faces, test never used, nothing is selected here.
 Each row is one feature version, projected to 2D with its own PCA (plain numpy SVD, fitted on

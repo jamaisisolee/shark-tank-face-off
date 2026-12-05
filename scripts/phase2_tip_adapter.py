@@ -1,4 +1,4 @@
-"""Phase 2, steps 2/4/5: Tip-Adapter K-curve, identity normalisation vs controls, ablations.
+"""Tip-Adapter K-curve, identity normalisation vs controls, ablations.
 VALIDATION founders only (see EXECUTION_PLAN.md for the frozen protocol).
 
 What the plan asks, and how this script does it:
